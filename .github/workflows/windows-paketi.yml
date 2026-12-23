@@ -81,14 +81,20 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
 
-          function Kur($dosya) {
+          function Install-Paket($dosya) {
             $s = Start-Process $dosya -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -Wait -PassThru
             if ($s.ExitCode -ne 0) { throw "kurulum başarısız: $dosya (çıkış $($s.ExitCode))" }
           }
 
+          # İşlev adları bilerek uzun: PowerShell'de kısa ad işlevden önce
+          # gelir. İlk sürümde bu işlevin adı "Ac" idi, "ac" Add-Content'in
+          # kısa adıdır; program hiç açılmadan deneme geçti sayıldı.
+          # `$acilan` bunun bir daha sessizce olmasını engeller.
+          $script:acilan = 0
+
           # Program penceresini açıp beklediği için kendiliğinden kapanmaz;
           # 20 saniye sonra hâlâ çalışıyor ve veritabanını kurmuş olmalıdır.
-          function Ac($exe, $veri) {
+          function Test-Acilis($exe, $veri) {
             $env:SORUMLULUK_VERI_KLASORU = $veri
             $s = Start-Process $exe -PassThru
             Start-Sleep -Seconds 20
@@ -102,6 +108,7 @@ jobs:
             if ((Test-Path $gunluk) -and (Select-String -Path $gunluk -Pattern "Traceback","ERROR","CRITICAL")) {
               Get-Content $gunluk; throw "günlükte hata var"
             }
+            $script:acilan++
           }
 
           $yeni = Get-Item "paket\SorumlulukSinavi-Kurulum-*.exe"
@@ -115,15 +122,18 @@ jobs:
             if ((Get-FileHash "paket\$ad" -Algorithm SHA256).Hash -ne $ozet) { throw "özet tutmuyor: $ad" }
           }
 
-          Kur (Get-Item "onceki\*.exe").FullName
-          Ac $exe "$env:RUNNER_TEMP\veri"
+          Install-Paket (Get-Item "onceki\*.exe").FullName
+          Test-Acilis $exe "$env:RUNNER_TEMP\veri"
 
-          Kur $yeni.FullName
+          Install-Paket $yeni.FullName
           $gomulu = (Get-Item $exe).VersionInfo.ProductVersion.Trim()
           if ($gomulu -ne $surum) { throw "exe sürümü $gomulu, beklenen $surum" }
           $kayit = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{7C4F1B62-3E5A-4D18-9B7C-2A6E0F3D91C4}_is1"
           if ($kayit.DisplayVersion -ne $surum) { throw "Uygulamalar kaydı $($kayit.DisplayVersion)" }
-          Ac $exe "$env:RUNNER_TEMP\veri"
+          Test-Acilis $exe "$env:RUNNER_TEMP\veri"
 
           Expand-Archive "paket\SorumlulukSinavi-Tasinabilir-$surum.zip" tasinabilir
-          Ac "$PWD\tasinabilir\SorumlulukSinavi\SorumlulukSinavi.exe" "$env:RUNNER_TEMP\veri-tasinabilir"
+          Test-Acilis "$PWD\tasinabilir\SorumlulukSinavi\SorumlulukSinavi.exe" "$env:RUNNER_TEMP\veri-tasinabilir"
+
+          if ($script:acilan -ne 3) { throw "üç açılış beklenirken $($script:acilan) açılış denendi" }
+          Write-Host "Kurulum, yükseltme ve üç açılış denendi."
