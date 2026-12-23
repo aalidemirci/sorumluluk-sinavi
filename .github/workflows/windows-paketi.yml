@@ -1,0 +1,129 @@
+# Windows paketlerini üretir: kurulum dosyası, taşınabilir zip ve özetleri.
+#
+# Paketler yayıma kendiliğinden EKLENMEZ, iş akışının çıktısı olarak durur.
+# Nedeni: kurulu programlar yeni sürümü yayım açıldığı anda görür; kurulum
+# dosyası o anda yayımda yoksa indiremez (karar 0015). Bu yüzden yayım,
+# buradan indirilen dosyalarla birlikte açılır. Yordam: KURULUM.md →
+# "Sürüm yükseltmek".
+#
+# main'e her itmede de koşar: paketleme yolunun bozulduğunu yayım gününde
+# değil, bozulduğu gün öğrenmek gerekir. Birleştirme isteğinde yalnız
+# paketlemeyi ya da sürümü değiştiren dosyalarda koşar.
+
+name: Windows paketi
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "LICENSE", "NOTICE"]
+  pull_request:
+    paths:
+      - ".github/workflows/windows-paketi.yml"
+      - "SorumlulukSinavi.spec"
+      - "yapim/**"
+      - "pyproject.toml"
+      - "cekirdek/surum.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  paket:
+    name: Kurulum dosyası ve zip üret
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      # Dağıtılan paket 3.11 ile derlenir (bkz. testler.yml).
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Bağımlılıklar
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . pyinstaller
+
+      # Inno Setup koşucuda kuruludur; kaldırılırsa betik bunu söyleyip durur.
+      - name: Paketleri üret
+        run: python yapim/windows_paketi.py
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-paketleri
+          path: dist-kurulum/*
+          if-no-files-found: error
+          retention-days: 30
+
+  # Deneme TEMİZ makinede yapılır: derleme makinesinde Python kurulu olduğu
+  # için eksik bir kitaplık orada görünmeyebilir. Okuldaki gerçek durum
+  # yükseltmedir; önce yayımdaki sürüm kurulup açılır, yenisi üzerine kurulur.
+  deneme:
+    name: Temiz Windows'ta kur, yükselt ve aç
+    needs: paket
+    runs-on: windows-latest
+    env:
+      SORUMLULUK_GUNCELLEME_DENETIMI: "0"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-paketleri
+          path: paket
+
+      - name: Yayımdaki sürümü indir
+        run: gh release download --repo $env:GITHUB_REPOSITORY --pattern "SorumlulukSinavi-Kurulum-*.exe" --dir onceki
+
+      - name: Kur, yükselt ve aç
+        run: |
+          $ErrorActionPreference = "Stop"
+
+          function Kur($dosya) {
+            $s = Start-Process $dosya -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -Wait -PassThru
+            if ($s.ExitCode -ne 0) { throw "kurulum başarısız: $dosya (çıkış $($s.ExitCode))" }
+          }
+
+          # Program penceresini açıp beklediği için kendiliğinden kapanmaz;
+          # 20 saniye sonra hâlâ çalışıyor ve veritabanını kurmuş olmalıdır.
+          function Ac($exe, $veri) {
+            $env:SORUMLULUK_VERI_KLASORU = $veri
+            $s = Start-Process $exe -PassThru
+            Start-Sleep -Seconds 20
+            if ($s.HasExited) { throw "program açılamadı: $exe (çıkış $($s.ExitCode))" }
+            $s.Refresh()
+            Write-Host "$exe açıldı; pencere: '$($s.MainWindowTitle)'"
+            Stop-Process -Id $s.Id
+            $s.WaitForExit()
+            if (-not (Test-Path "$veri\sorumluluk.db")) { throw "veritabanı kurulmadı: $veri" }
+            $gunluk = "$veri\uygulama.log"
+            if ((Test-Path $gunluk) -and (Select-String -Path $gunluk -Pattern "Traceback","ERROR","CRITICAL")) {
+              Get-Content $gunluk; throw "günlükte hata var"
+            }
+          }
+
+          $yeni = Get-Item "paket\SorumlulukSinavi-Kurulum-*.exe"
+          $surum = $yeni.BaseName.Split("-")[-1]
+          $klasor = "$env:LOCALAPPDATA\SorumlulukSinavi\uygulama"
+          $exe = "$klasor\SorumlulukSinavi.exe"
+
+          # Özetler, programın indirdikten sonra yaptığı denetimin aynısı.
+          foreach ($satir in Get-Content "paket\SHA256SUMS-$surum.txt") {
+            $ozet, $ad = $satir -split " \*"
+            if ((Get-FileHash "paket\$ad" -Algorithm SHA256).Hash -ne $ozet) { throw "özet tutmuyor: $ad" }
+          }
+
+          Kur (Get-Item "onceki\*.exe").FullName
+          Ac $exe "$env:RUNNER_TEMP\veri"
+
+          Kur $yeni.FullName
+          $gomulu = (Get-Item $exe).VersionInfo.ProductVersion.Trim()
+          if ($gomulu -ne $surum) { throw "exe sürümü $gomulu, beklenen $surum" }
+          $kayit = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{7C4F1B62-3E5A-4D18-9B7C-2A6E0F3D91C4}_is1"
+          if ($kayit.DisplayVersion -ne $surum) { throw "Uygulamalar kaydı $($kayit.DisplayVersion)" }
+          Ac $exe "$env:RUNNER_TEMP\veri"
+
+          Expand-Archive "paket\SorumlulukSinavi-Tasinabilir-$surum.zip" tasinabilir
+          Ac "$PWD\tasinabilir\SorumlulukSinavi\SorumlulukSinavi.exe" "$env:RUNNER_TEMP\veri-tasinabilir"

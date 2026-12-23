@@ -13,8 +13,9 @@ Pardus kurulumu ya da takvim bekliyor.
 ## Şimdi
 
 - [ ] **0.9.0'ı yayımla.** Sürüm numarası ve notlar hazır (24.12.2026).
-      Kalan: Windows paketlerinin derlenmesi, etiket ve yayım, ardından
-      indirme alanı ile site (KURULUM.md → "Sürüm yükseltmek" ve "Yayımdan
+      Windows paketleri artık GitHub'da derleniyor (`windows-paketi.yml`).
+      Kalan: etiket, paketlerle birlikte yayım, ardından indirme alanı ile
+      site (KURULUM.md → "Sürüm yükseltmek" ve "Yayımdan
       sonra"). Yayım başka güne kalırsa CHANGELOG'daki tarih de değişir.
       Düzeltmeler Windows'ta yalnız testlerle denendi; yayımdan önce gerçek
       veritabanının kopyasında bir tur atılması iyi olur: salon kapasitesi,

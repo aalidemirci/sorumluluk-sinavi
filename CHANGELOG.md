@@ -76,6 +76,11 @@ görevli dağılımı değişebilir.
 - Öğretmen raporunun önizlemesi, adı değişecek ve pasifken yeniden
   etkinleşecek kişileri adıyla gösterir.
 
+### Değişti
+- Windows paketleri geliştiricinin bilgisayarı yerine GitHub Actions'ta
+  derlenir; her paket temiz bir Windows'a kurulup, önceki sürümün üzerine
+  yükseltilip açılarak denenir. Dosya adları ve kurulum biçimi aynıdır.
+
 ## [0.8.5] — 04.10.2026
 
 Günlük gizliliğini düzelten ve kurulum günlüğü ekleyen yama sürümü. Şema

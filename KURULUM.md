@@ -304,6 +304,20 @@ Gerçek veriyi e-posta, kişisel bulut veya Git deposuna koymayın.
 
 ## Paketi yeniden üretmek
 
+Windows paketleri GitHub Actions'ta kendiliğinden üretilir
+(`.github/workflows/windows-paketi.yml`): kurulum dosyası, taşınabilir zip ve
+özetleri. İş akışı paketi temiz bir Windows'a kurar, yayımdaki sürümün
+üzerine yükseltir ve açılıp açılmadığına bakar. Dosyalar iş akışının sonuç
+sayfasındaki `windows-paketleri` çıktısındadır (30 gün saklanır).
+
+Windows bir makinede elle üretmek için (Inno Setup 6 ister):
+
+```bash
+.venv/Scripts/python yapim/windows_paketi.py
+```
+
+Yalnız programı derleyip denemek için:
+
 ```bash
 .venv/Scripts/python -m PyInstaller SorumlulukSinavi.spec --noconfirm
 ```
@@ -347,14 +361,15 @@ Pardus paketi iş akışı (`pardus-paketi.yml`) paketi üretir, sonra **temiz**
 bir Debian 12 kabına kurup sanal ekranda açar: derleme kabında Qt'nin bütün
 kitaplıkları kurulu olduğundan eksik bir `Depends` satırı ancak orada görünür.
 
-Yalnız `.md`, `LICENSE` ve `NOTICE` değiştiren itmelerde iki iş akışı da
+Yalnız `.md`, `LICENSE` ve `NOTICE` değiştiren itmelerde üç iş akışı da
 koşmaz (`paths-ignore`). Listeye kod, test, `.gitignore` ya da iş akışı
 dosyası eklemeyin.
 
 ### Sürüm yükseltmek
 
 Sıra: `SURUM` güncellenir → CHANGELOG'da başlık açılır → testler koşar →
-paketler derlenir → commit → `git tag -a vX.Y.Z`.
+commit → main'e itilir → Windows paketleri iş akışından indirilir →
+`git tag -a vX.Y.Z` → yayım.
 
 Yayımdaki dosya adları programın güncelleme denetiminin sözleşmesidir:
 etiket `vX.Y.Z`, kurulum dosyası `SorumlulukSinavi-Kurulum-X.Y.Z.exe`, üç
@@ -367,8 +382,11 @@ dosya özelliklerine gömülen sürüm kaynağı), Inno Setup betiği ve Pardus
 paketi betiği (`.deb` dosyasının adı ile `DEBIAN/control` içindeki `Version`)
 bu değeri oradan okur; başka hiçbir dosyada elle yazmayın.
 
-Sıranın sonu şudur: etiketi itin, GitHub'da **yayımı açın** (Windows
-paketlerini oraya yükleyerek). Yayım açıldığı anda GitHub Actions Pardus
+Sıranın sonu şudur: etiketi itin, etiketin gösterdiği commit için koşmuş
+**Windows paketi** iş akışından `windows-paketleri` çıktısını indirin ve
+GitHub'da **yayımı o dosyalarla birlikte açın**. Dosyalar sonradan
+eklenmemeli: kurulu programlar yeni sürümü yayım açıldığı anda görür, kurulum
+dosyası yoksa indiremez. Yayım açıldığı anda GitHub Actions Pardus
 paketini üretip aynı yayıma ekler.
 
 Tetikleyici bilerek etiket itmesi değil `release: published` olayıdır:
