@@ -36,6 +36,38 @@ derlenir.
   yükseltmede doğru yazılıyor. Eski sürüm, kaydı okuyan geliştirme aracının
   yalıtılmış kayıt görünümünde görünüyordu; kullanıcının Denetim Masası'nda
   ve Gezgin bağlamından okunan kayıtta sürüm doğruydu. Notlar düzeltildi.
+- Kapasiteleri farklı salonlarda, aynı saate konan sınavlardan biri
+  öğrencisini almayan salona düşebiliyordu (ör. 25 öğrenci 20 kişilik salona)
+  ve uyarı çıkmıyordu; planlayıcı yalnız salon sayısına bakıyordu. Artık o
+  saatteki bütün sınavların salonlara gerçekten sığdığı denetlenir. Eski bir
+  taslakta ya da sonradan küçültülen salonda aşım varsa SP-03 uyarısı çıkar.
+- Aynı saatteki iki sınav aynı branştan öğretmen istediğinde ilk sınav iki
+  alan öğretmenini de alıyor, plan "öğretmen bulunamadı" diye
+  üretilemiyordu. Artık her sınava en az bir alan öğretmeni kalacak biçimde
+  dağıtılır (OKY md.58/2-a); gerekçe "okulda" değil "aynı saatte" ikinci alan
+  öğretmeni bulunmadığını yazar.
+- Soyadı değişen öğretmen e-Okul raporu yeniden aktarılırken veritabanı
+  hatası veriyordu. Artık kurum sicil numarasından tanınır, adı güncellenir;
+  görev geçmişi ve müsaitlik kayıtları aynı kişide kalır.
+- Elle eklenen kişi, ekran aksini söylediği hâlde, sonraki rapor
+  aktarımında pasife alınıyordu. Rapora girene kadar aktif kalır.
+- Kesinleşmiş planda alan öğretmeninin yerine başka branştan biri
+  seçildiğinde girilen gerekçe yok sayılıp değişiklik reddediliyordu.
+- Salon ve öğretmen silme, yerine yenisi kaydedilmiş ve bir daha açılamayan
+  taslakları da "kullanılıyor" sayıyordu.
+- Silindikten sonra raporla geri gelen kişi elle eklenmek istenince
+  veritabanı hatası çıkıyordu; artık "zaten kayıtlı" denir.
+- Bozuk, parolalı ya da aslında web sayfası olan Excel dosyasında
+  "Beklenmeyen hata" yerine ne yapılacağı yazar. İçi .xlsx olan .xls dosyası
+  ve Türkçe Excel'in noktalı virgüllü CSV'si okunur.
+- Aynı adlı iki öğretmende ileti sicil numarası istiyordu, oysa numara olsa
+  da aktarım duruyordu; ileti artık işe yarayan çözümü söyler.
+
+### Eklendi
+- Salonlar ekranında **Pasife al / Etkinleştir**: kesinleşmiş planda
+  kullanılan salon silinemez, ama artık yeni planlardan çıkarılabilir.
+- Öğretmen raporunun önizlemesi, adı değişecek ve pasifken yeniden
+  etkinleşecek kişileri adıyla gösterir.
 
 ## [0.8.5] — 04.10.2026
 

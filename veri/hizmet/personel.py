@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import date, time
 from pathlib import Path
 
@@ -39,6 +40,50 @@ def brans_havuzu_ekle(vt: Veritabani, ad: str, kaynak: str = "manuel_ilce_mem") 
         return kimlik
 
 
+def _rapor_sicilleri(siciller: list[str | None]) -> list[str | None]:
+    """Kişiyi ayırt etmeyen sicil numaraları yok sayılır.
+
+    Aynı numara iki satırda geçiyorsa (ücretli öğretmenlerde "0" gibi) kimseyi
+    tanımlamaz; saklanması tekil dizini de bozardı.
+    """
+    adet = Counter(s for s in siciller if s)
+    return [s if s and adet[s] == 1 else None for s in siciller]
+
+
+def _kayitla_eslestir(gelenler: list[tuple[str, str | None]], mevcut: list) -> list:
+    """Rapor satırlarının (ad, sicil) karşılığı olan kayıtlar; yeni kişide None.
+
+    Önce ad, bulunamazsa kurum sicil numarası aranır. Eski sürüm yalnız ada
+    bakıyordu: evlenip soyadı değişen öğretmen yeni kişi sayılıyor, sicil
+    numarası eski kaydında durduğu için aktarım veritabanı hatasıyla
+    duruyordu. Sicille bulununca görev geçmişi ve müsaitlik kayıtları da
+    aynı kişide kalır.
+    """
+    adla = {k["ad_anahtari"]: k for k in mevcut}
+    sonuc = [adla.get(esitle(ad)) for ad, _ in gelenler]
+    alinan = {k["id"] for k in sonuc if k is not None}
+    sicille = {k["kurum_sicil_no"]: k for k in mevcut
+               if k["kurum_sicil_no"] and k["id"] not in alinan}
+    return [k if k is not None else sicille.get(sicil)
+            for k, (_, sicil) in zip(sonuc, gelenler)]
+
+
+def _pasife_alinacaklar(mevcut: list, eslesenler: list) -> list:
+    """Raporda bulunmayan aktif kişiler.
+
+    Elle eklenen kişi (kaynak aktarımı olmayan) sayılmaz: zaten rapora
+    yansımadığı için eklenmiştir. Ekran "raporda yoksa pasife alınmaz" dediği
+    hâlde eski sürüm onu da pasife alıyor, kişi yeni planda görev almıyordu.
+    """
+    gelen = {k["id"] for k in eslesenler if k is not None}
+    return [k for k in mevcut
+            if k["aktif_mi"] and k["kaynak_aktarim_id"] is not None and k["id"] not in gelen]
+
+
+_MEVCUT_SORGUSU = ("SELECT id,ad,ad_anahtari,brans,unvan,personel_tipi,kadro_durumu,aktif_mi,"
+                   "kurum_sicil_no,kaynak_aktarim_id FROM v_personel ORDER BY id")
+
+
 def personel_onizle(vt: Veritabani, yol: Path) -> AktarimOzeti:
     """Personel raporunu okuyup staging'e yazar; ana tabloya dokunmaz."""
     rapor = personel_raporu_oku(Path(yol))
@@ -57,21 +102,24 @@ def personel_onizle(vt: Veritabani, yol: Path) -> AktarimOzeti:
                 " VALUES('personel',?,?,?)",
                 (Path(yol).name, rapor.dosya_ozeti, simdi())).lastrowid)
 
-        mevcut = {r["ad_anahtari"]: r for r in b.execute(
-            "SELECT ad_anahtari,brans,unvan,personel_tipi,kadro_durumu,aktif_mi"
-            " FROM v_personel")}
+        mevcut = b.execute(_MEVCUT_SORGUSU).fetchall()
+        siciller = _rapor_sicilleri([k.kurum_sicil_no or None for k in rapor.kayitlar])
+        eslesenler = _kayitla_eslestir(
+            [(k.ad, sicil) for k, sicil in zip(rapor.kayitlar, siciller)], mevcut)
         ozet = AktarimOzeti(aktarim_id)
-        gelen = set()
-        for kayit in rapor.kayitlar:
-            anahtar = esitle(kayit.ad)
-            gelen.add(anahtar)
-            eski = mevcut.get(anahtar)
+        adi_degisen, etkinlesen = [], []
+        for kayit, sicil, eski in zip(rapor.kayitlar, siciller, eslesenler):
+            if eski is not None and eski["ad_anahtari"] != esitle(kayit.ad):
+                adi_degisen.append(f"{eski['ad']} → {kayit.ad}")
+            if eski is not None and not eski["aktif_mi"]:
+                etkinlesen.append(kayit.ad)
             if eski is None:
                 eylem = "eklenecek"
                 ozet.eklenen += 1
-            elif ((eski["brans"], eski["unvan"], eski["personel_tipi"],
+            elif ((eski["ad_anahtari"], eski["brans"], eski["unvan"], eski["personel_tipi"],
                    eski["kadro_durumu"], eski["aktif_mi"])
-                  != (kayit.brans, kayit.unvan, kayit.personel_tipi, kayit.kadro_durumu, 1)):
+                  != (esitle(kayit.ad), kayit.brans, kayit.unvan, kayit.personel_tipi,
+                      kayit.kadro_durumu, 1)):
                 eylem = "guncellenecek"
                 ozet.guncellenen += 1
             else:
@@ -82,9 +130,17 @@ def personel_onizle(vt: Veritabani, yol: Path) -> AktarimOzeti:
                 "kadro_durumu,brans,personel_tipi,kurum_sicil_no,eylem)"
                 " VALUES(?,?,?,?,?,?,?,?,?)",
                 (aktarim_id, kayit.satir_no, kayit.ad, kayit.unvan, kayit.kadro_durumu,
-                 kayit.brans, kayit.personel_tipi, kayit.kurum_sicil_no or None, eylem))
+                 kayit.brans, kayit.personel_tipi, sicil, eylem))
             ozet.satirlar.append((kayit.ad, kayit.unvan, kayit.kadro_durumu, kayit.brans, eylem))
-        ozet.cikan = sum(1 for a, r in mevcut.items() if r["aktif_mi"] and a not in gelen)
+        ozet.cikan = len(_pasife_alinacaklar(mevcut, eslesenler))
+        if adi_degisen:
+            ozet.uyarilar.append("Kurum sicil numarası aynı olduğu için adı güncellenecek: "
+                                 + ", ".join(adi_degisen) + ".")
+        if etkinlesen:
+            ozet.uyarilar.append(
+                "Pasif durumda olup raporda bulunduğu için yeniden etkinleşecek: "
+                + ", ".join(etkinlesen) + ". Görev almaması gereken varsa onaydan sonra "
+                "yeniden pasife alın.")
         b.execute("UPDATE ice_aktarim SET eklenen=?,guncellenen=?,degismedi=?,cikan=?"
                   " WHERE id=?",
                   (ozet.eklenen, ozet.guncellenen, ozet.degismedi, ozet.cikan, aktarim_id))
@@ -108,19 +164,25 @@ def personel_onayla(vt: Veritabani, aktarim_id: int) -> AktarimOzeti:
         if not satirlar:
             raise HizmetHatasi("Onaylanacak satır yok.")
 
-        mevcut = {r[0]: r[1] for r in b.execute(
-            "SELECT ad_anahtari,id FROM personel WHERE silindi_mi=0")}
+        mevcut = b.execute(_MEVCUT_SORGUSU).fetchall()
+        siciller = _rapor_sicilleri([s[5] for s in satirlar])
+        eslesenler = _kayitla_eslestir(
+            [(s[0], sicil) for s, sicil in zip(satirlar, siciller)], mevcut)
+        # Sicil numarası el değiştirebilir; satırlar tek tek yazılırken tekil
+        # dizin bozulmasın diye rapordaki numaralar önce boşaltılır.
+        b.executemany("UPDATE personel SET kurum_sicil_no=NULL WHERE kurum_sicil_no=?",
+                      [(s,) for s in siciller if s])
         ozet = AktarimOzeti(aktarim_id)
-        gelen = set()
         zaman = simdi()
-        for ad, unvan, kadro, brans, tip, sicil, eylem in satirlar:
+        for (ad, unvan, kadro, brans, tip, _, eylem), sicil, eski in zip(
+                satirlar, siciller, eslesenler):
             anahtar = esitle(ad)
-            gelen.add(anahtar)
-            if anahtar in mevcut:
+            if eski is not None:
                 b.execute(
-                    "UPDATE personel SET ad=?,brans=?,unvan=?,personel_tipi=?,kadro_durumu=?,"
-                    "kurum_sicil_no=?,aktif_mi=1,kaynak_aktarim_id=? WHERE id=?",
-                    (ad, brans, unvan, tip, kadro, sicil, aktarim_id, mevcut[anahtar]))
+                    "UPDATE personel SET ad=?,ad_anahtari=?,brans=?,unvan=?,personel_tipi=?,"
+                    "kadro_durumu=?,kurum_sicil_no=COALESCE(?,kurum_sicil_no),aktif_mi=1,"
+                    "kaynak_aktarim_id=? WHERE id=?",
+                    (ad, anahtar, brans, unvan, tip, kadro, sicil, aktarim_id, eski["id"]))
                 ozet.guncellenen += int(eylem == "guncellenecek")
                 ozet.degismedi += int(eylem == "degismedi")
             else:
@@ -136,11 +198,9 @@ def personel_onayla(vt: Veritabani, aktarim_id: int) -> AktarimOzeti:
                 " VALUES(?,?,'personel_raporu',?,?) ON CONFLICT(ad_anahtari) DO UPDATE SET"
                 " aktif_mi=1,guncellendi_at=excluded.guncellendi_at",
                 (brans, esitle(brans), zaman, zaman))
-        for anahtar, kimlik in mevcut.items():
-            if anahtar not in gelen:
-                ozet.cikan += b.execute(
-                    "UPDATE personel SET aktif_mi=0 WHERE id=? AND aktif_mi=1",
-                    (kimlik,)).rowcount
+        for kisi in _pasife_alinacaklar(mevcut, eslesenler):
+            b.execute("UPDATE personel SET aktif_mi=0 WHERE id=?", (kisi["id"],))
+            ozet.cikan += 1
         b.execute("UPDATE ice_aktarim SET durum='onaylandi',onaylandi_at=?,eklenen=?,"
                   "guncellenen=?,degismedi=?,cikan=? WHERE id=?",
                   (zaman, ozet.eklenen, ozet.guncellenen, ozet.degismedi, ozet.cikan,

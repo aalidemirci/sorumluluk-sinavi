@@ -125,7 +125,14 @@ alabilirsiniz**. Pasif personel yeni görevlendirmeye girmez; geçmiş görevler
 ve sayaçları olduğu gibi kalır.
 
 Görevi bulunan kişi listeden silinemez — silinirse üretilmiş evrak ile
-veritabanı çelişir. Böyle bir kişi pasife alınır.
+veritabanı çelişir. Böyle bir kişi pasife alınır. Salonlar için de aynısı
+geçerlidir: planda kullanılan salon silinmez, pasife alınınca yeni planlara
+girmez.
+
+Rapor yeniden aktarılınca soyadı değişen öğretmen kurum sicil numarasından
+tanınır, geçmişi korunur. Elle eklenen kişi rapora girene kadar aktif kalır;
+elle pasife alınan kişi raporda duruyorsa yeniden etkinleşir. Önizleme, adı
+değişecek ve yeniden etkinleşecek kişileri gösterir.
 
 ## Görev dengesi ve üç dönem
 
@@ -195,7 +202,7 @@ geçer.
 |---|---|
 | SP-01 sınav penceresi | OKY md.58/2-a |
 | SP-02 komisyon ve gözcü | OKY md.58/2-a |
-| SP-03 gözcü sayısı = salon sayısı | OKY md.58/2-b + okul kararı |
+| SP-03 gözcü sayısı = salon sayısı; salon kapasitesi (uyarı) | OKY md.58/2-b + okul kararı |
 | SP-04 düzey birleştirme (30 sınırı) | OKY md.58/2-c |
 | SP-05 hafta sonu ve müdür onayı | OKY md.58/2-ç + okul uygulaması |
 | SP-06 iki aşamalı dersler | OKY md.58/2-e |

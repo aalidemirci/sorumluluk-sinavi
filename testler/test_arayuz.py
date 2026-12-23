@@ -23,6 +23,7 @@ from arayuz import tema  # noqa: E402
 from arayuz.uygulama import ADIMLAR, Uygulama, sayfa_sirasi  # noqa: E402
 from cekirdek.modeller import PlanTuru  # noqa: E402
 from testler.test_hizmet import AYARLAR, _personel_xlsx, _sorumluluk_csv  # noqa: E402
+from testler.yardimci import ORNEK_PERSONEL  # noqa: E402
 from veri import hizmet  # noqa: E402
 from veri.veritabani import Veritabani  # noqa: E402
 
@@ -905,3 +906,46 @@ def test_plan_yan_paneli_yalniz_sigmayinca_kayar(uygulama, qtbot) -> None:
     qtbot.wait(50)
     assert sayfa.yan_alan.verticalScrollBar().maximum() > 0
     assert sayfa.ihlal_tablosu.height() >= KURAL_TABLOSU_EN_AZ
+
+
+def test_salon_ekraninda_pasif_salon_plana_girmez(uygulama) -> None:
+    """Kesin planda kullanılan salon silinemez; pasife alınarak yeni plandan çıkar."""
+    uygulama.sayfa_goster(sayfa_sirasi("Salonlar"))
+    sayfa = uygulama.sayfa(sayfa_sirasi("Salonlar"))
+    salon = hizmet.salonlari_getir(uygulama.vt)[0]
+    sayfa.durum_degistir()
+    assert uygulama.ileti.turden("uyari")                    # seçim yokken uyarır
+    sayfa.tablo.sec(salon.kimlik)
+    sayfa.durum_degistir()
+    assert salon.kimlik not in {s.kimlik for s in hizmet.salonlari_getir(uygulama.vt)}
+    assert "Pasif: 1" in sayfa.toplam.text()
+    sayfa.tablo.sec(salon.kimlik)
+    sayfa.durum_degistir()
+    assert salon.kimlik in {s.kimlik for s in hizmet.salonlari_getir(uygulama.vt)}
+
+
+def test_salon_ekraninda_kullanilan_salon_silinemez(uygulama, qtbot) -> None:
+    sayfa = plan_uret(uygulama, qtbot)
+    kullanilan = sayfa.plan_sonucu.plan.oturumlar[0].salon_kimlikleri[0]
+    sayfa.plan_kaydet()
+    uygulama.sayfa_goster(sayfa_sirasi("Salonlar"))
+    salonlar = uygulama.sayfa(sayfa_sirasi("Salonlar"))
+    salonlar.tablo.sec(kullanilan)
+    salonlar.sil()
+    assert any("pasife alın" in m for m in uygulama.ileti.turden("hata"))
+    assert kullanilan in {s["kimlik"] for s in hizmet.salon_listesi(uygulama.vt)}
+
+
+def test_personel_onizlemesi_yeniden_etkinlesecegi_gosterir(uygulama, tmp_path) -> None:
+    kisi = next(p for p in hizmet.personelleri_getir(uygulama.vt) if p.ad == "Uydurma Fizikçi")
+    hizmet.personel_durumu_degistir(uygulama.vt, kisi.kimlik, False)
+    uygulama.sayfa_goster(sayfa_sirasi("Öğretmen Listesi"))
+    sayfa = uygulama.sayfa(sayfa_sirasi("Öğretmen Listesi"))
+    assert sayfa.uyari_seridi.isHidden()
+    dosya = _personel_xlsx(tmp_path / "yeni", [*ORNEK_PERSONEL[:-1],
+                                              ("Uydurma Yeni", "Öğretmen", "Kadrolu", "Kimya")])
+    sayfa._onizleme_geldi(hizmet.personel_onizle(uygulama.vt, dosya))
+    assert not sayfa.uyari_seridi.isHidden()
+    assert "Uydurma Fizikçi" in sayfa.uyari_seridi.metin.text()
+    sayfa.onizlemeyi_kapat()
+    assert sayfa.uyari_seridi.isHidden()

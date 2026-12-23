@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import io
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -51,11 +52,14 @@ def _xlsx_satirlari(yol: Path) -> list[list[object]]:
         from openpyxl import load_workbook
     except ImportError as hata:  # pragma: no cover - kurulum hatası
         raise RaporHatasi(".xlsx raporu için openpyxl paketi kurulmalıdır.") from hata
-    kitap = load_workbook(yol, read_only=True, data_only=True)
-    try:
-        return [list(satir) for satir in kitap.active.iter_rows(values_only=True)]
-    finally:
-        kitap.close()
+    # Dosya açılıp akım verilir: openpyxl uzantıya da bakar ve içi .xlsx olan
+    # .xls dosyasını reddeder.
+    with Path(yol).open("rb") as akim:
+        kitap = load_workbook(akim, read_only=True, data_only=True)
+        try:
+            return [list(satir) for satir in kitap.active.iter_rows(values_only=True)]
+        finally:
+            kitap.close()
 
 
 def _xls_satirlari(yol: Path) -> list[list[object]]:
@@ -69,8 +73,22 @@ def _xls_satirlari(yol: Path) -> list[list[object]]:
 
 
 def _csv_satirlari(yol: Path) -> list[list[object]]:
-    with Path(yol).open("r", encoding="utf-8-sig", newline="") as akim:
-        return [list(satir) for satir in csv.reader(akim)]
+    """Türkçe Windows'ta Excel CSV'yi cp1254 ve noktalı virgülle yazar."""
+    ham = Path(yol).read_bytes()
+    try:
+        metin = ham.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        metin = ham.decode("cp1254", errors="replace")
+    ayirac = ";" if metin.count(";") > metin.count(",") else ","
+    return [list(satir) for satir in csv.reader(io.StringIO(metin, newline=""),
+                                                delimiter=ayirac)]
+
+
+# Dosyanın gerçek biçimini uzantısı değil ilk baytları söyler.
+_XLSX_IMZASI = b"PK\x03\x04"
+_XLS_IMZASI = b"\xd0\xcf\x11\xe0"
+SADECE_VERI_IPUCU = ("Raporu e-Okul'da HTML5 görüntüleyiciden Excel → SADECE VERİ seçeneğiyle "
+                     "yeniden indirin.")
 
 
 def tablo_oku(yol: Path) -> list[list[object]]:
@@ -82,7 +100,26 @@ def tablo_oku(yol: Path) -> list[list[object]]:
     okuyucu = okuyucular.get(yol.suffix.lower())
     if okuyucu is None:
         raise RaporHatasi("Yalnız .xls, .xlsx ve .csv dosyaları desteklenir.")
-    return okuyucu(yol)
+    try:
+        if okuyucu is not _csv_satirlari:
+            with yol.open("rb") as akim:
+                imza = akim.read(4)
+            okuyucu = {_XLSX_IMZASI: _xlsx_satirlari, _XLS_IMZASI: _xls_satirlari}.get(imza)
+            if okuyucu is None:
+                raise RaporHatasi(f"{yol.name} bir Excel dosyası değil ya da bozuk. "
+                                  + SADECE_VERI_IPUCU)
+        return okuyucu(yol)
+    except RaporHatasi:
+        raise
+    except OSError as hata:
+        raise RaporHatasi(f"{yol.name} açılamadı. Dosya Excel'de açıksa kapatıp yeniden "
+                          "deneyin.") from hata
+    except Exception as hata:
+        # openpyxl ve xlrd bozuk ya da parolalı dosyada kendi iç hatalarını
+        # verir (BadZipFile, XLRDError, KeyError …); kullanıcı "Beklenmeyen
+        # hata" değil ne yapacağını görmelidir. Asıl hata zincirde kalır.
+        raise RaporHatasi(f"{yol.name} okunamadı; dosya bozuk ya da parolalı olabilir. "
+                          + SADECE_VERI_IPUCU) from hata
 
 
 # ================================================ OOK12001R010 — sorumluluk
@@ -277,7 +314,9 @@ def personel_raporu_coz(satirlar: list[list[object]], dosya_ozeti: str) -> Perso
         if anahtar in gorulen:
             raise RaporHatasi(
                 f"{sira}. satırdaki personel {gorulen[anahtar]}. satırda da geçiyor. "
-                "Aynı adlı iki personel varsa raporda kurum sicil numarası bulunmalıdır."
+                "Program aynı adlı iki kişiyi ayırt edemez: evrakta ve listelerde yalnız ad "
+                "görünür. İkisi ayrı kişiyse rapor dosyasında birinin adına branşını ekleyin, "
+                "ör. 'Adı Soyadı (Kimya)'."
             )
         gorulen[anahtar] = sira
         kayitlar.append(PersonelKaydi(

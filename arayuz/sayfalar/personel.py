@@ -45,6 +45,10 @@ class PersonelSayfasi(Sayfa):
         self.durum.setSpacing(6)
         ust.ekle(yatay(self.onizle_dugmesi, self.onayla_dugmesi, self.vazgec_dugmesi, 0))
         ust.ekle(self.durum)
+        # Adı değişen ve yeniden etkinleşecek kişiler; onaydan önce görülmelidir.
+        self.uyari_seridi = Serit("", "uyari")
+        self.uyari_seridi.hide()
+        ust.ekle(self.uyari_seridi)
         self.duzen.addWidget(ust)
 
         liste = Kart()
@@ -152,6 +156,8 @@ class PersonelSayfasi(Sayfa):
         self.onayla_dugmesi.setEnabled(onizleme)
         self.vazgec_dugmesi.setVisible(onizleme)
         self.durum_suzgeci.setEnabled(not onizleme)
+        if not onizleme:
+            self.uyari_seridi.hide()
         self._dugmeleri_tazele()
 
     def _durumu_yaz(self, parcalar: list[tuple[str, str]]) -> None:
@@ -195,6 +201,7 @@ class PersonelSayfasi(Sayfa):
                           (f"~{ozet.guncellenen} değişen", "uyari"),
                           (f"={ozet.degismedi} aynı", ""),
                           (f"−{ozet.cikan} pasife alınacak", "engel" if ozet.cikan else "")])
+        self.uyari_seridi.ayarla("\n".join(ozet.uyarilar), "uyari")
         self._kipi_ayarla(onizleme=True)
         logging.info("Personel önizleme: %s satır", ozet.toplam)
 

@@ -256,9 +256,11 @@ BOLUMLER = [
             "anteti ve düzenleyen bilgisi; tatil ve idari izin günleri; yedek alma.",
             "• 02 Öğretmen Listesi — OOK01001R1 personel raporunu yükleyin. Branş havuzu "
             "bu rapordan kurulur. Rapora yansımamış kişiyi elle ekleyebilir, ayrılan "
-            "kişiyi pasife alabilir, dolu saatlerini \"Müsaitlik\" penceresine girebilirsiniz.",
+            "kişiyi pasife alabilir, dolu saatlerini \"Müsaitlik\" penceresine girebilirsiniz. "
+            "Pasif kişi yeni raporda da varsa yeniden etkinleşir; önizleme bunu yazar.",
             "• 03 Salonlar — salon sayısı ve kapasitesi, aynı saatte kaç sınav "
-            "yapılabileceğini belirler.",
+            "yapılabileceğini belirler. Planda kullanılan salon silinemez; pasife alınca "
+            "yeni planlara girmez.",
             "• 04 e-Okul Sorumluluk — OOK12001R010 raporunu yükleyin. Rapor okulun "
             "tamamını kapsıyorsa 'Bu rapor okulun tam listesidir' işaretli kalsın.",
             "• 05 Başvuru — beklemeli ve devamsız öğrencileri işaretleyin, duyuruyu "

@@ -206,7 +206,7 @@ class GorevliDegistirPenceresi(Pencere):
             + " " + KVKK_UYARISI, "uyari" if self.kesin else "bilgi"))
 
         self.duzen.addWidget(etiket("1. Değiştirilecek görevli", "Bolum"))
-        salonlar = {s.kimlik: s.ad for s in hizmet.salonlari_getir(self.vt)}
+        salonlar = {s.kimlik: s.ad for s in hizmet.salonlari_getir(self.vt, yalniz_aktif=False)}
         self.mevcut = Tablo(
             [Sutun("Görev", lambda g: ROL_ADLARI[g.rol], 130),
              Sutun("Adı Soyadı", lambda g: self._ad(g.personel_kimligi), 260),

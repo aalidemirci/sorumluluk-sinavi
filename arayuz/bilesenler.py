@@ -752,9 +752,6 @@ class Tablo(QWidget):
         self.suzgec.kosulu_ayarla(kosul)
         self._bosu_tazele()
 
-    def bos_metni(self, metin: str) -> None:
-        self.bos.setText(metin)
-
 
 # ============================================================ geri bildirim
 

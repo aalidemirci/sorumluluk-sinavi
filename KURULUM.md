@@ -160,11 +160,13 @@ Soldaki adımlar sırayla tamamlanmalıdır; her adım bir sonrakinin girdisidir
    indirme yönergesine uyun). Önce **önizleme** açılır; onaylamadan hiçbir
    kayıt değişmez. Branş havuzu bu rapordan kurulur. Rapora yansımamış bir
    kişiyi elle ekleyebilir, ayrılan kişiyi pasife alabilirsiniz; görevi olan
-   kişi silinemez. Seçili öğretmenin dersi, izni ya da başka görevi olan
+   kişi silinemez. Pasife aldığınız kişi yeni raporda da varsa yeniden
+   etkinleşir; önizleme bunu yazar. Seçili öğretmenin dersi, izni ya da başka görevi olan
    saatlerini **Müsaitlik…** penceresine girin; planlayıcı bu saatlere görev
    vermez (OKY md.58/2-ç). Açıklamaya sağlık bilgisi yazmayın.
 3. **Salonlar** — sınav salonlarını ve kapasitelerini girin. Salon sayısı,
-   aynı saatte kaç sınav yapılabileceğini belirler.
+   aynı saatte kaç sınav yapılabileceğini belirler. Kullanılmayacak salonu
+   silin; planda kullanıldığı için silinmiyorsa pasife alın.
 4. **e-Okul Sorumluluk** — `OOK12001R010` raporunu seçin. Rapor okulun
    tamamını kapsıyorsa "tam listedir" işaretli kalsın; kısmi bir liste
    aktarıyorsanız işareti kaldırın, yoksa dosyada olmayan kayıtlar pasife

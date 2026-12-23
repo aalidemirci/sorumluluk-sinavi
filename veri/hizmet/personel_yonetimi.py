@@ -33,13 +33,17 @@ def personel_ekle(vt: Veritabani, ad: str, brans: str, unvan: str,
         raise HizmetHatasi("Geçersiz personel tipi.")
     zaman = simdi()
     with vt.baglan() as b:
-        mevcut = b.execute("SELECT id,silindi_mi FROM personel WHERE ad_anahtari=?",
-                           (esitle(ad),)).fetchone()
+        mevcut = b.execute("SELECT id,silindi_mi FROM personel WHERE ad_anahtari=?"
+                           " ORDER BY silindi_mi,id DESC", (esitle(ad),)).fetchone()
         if mevcut and not mevcut[1]:
             raise HizmetHatasi(f"'{ad}' zaten kayıtlı. Aynı adlı ikinci kişi ayırt edilemez.")
         if mevcut:
+            # Kaynak ve sicil de sıfırlanır: elle eklenen kişi raporda
+            # bulunmadığı için pasife alınmamalı, silindikten sonra başkasına
+            # geçmiş bir sicil numarasını geri getirmemelidir.
             b.execute("UPDATE personel SET ad=?,brans=?,unvan=?,personel_tipi=?,"
-                      "kadro_durumu=?,aktif_mi=1,silindi_mi=0 WHERE id=?",
+                      "kadro_durumu=?,aktif_mi=1,silindi_mi=0,kaynak_aktarim_id=NULL,"
+                      "kurum_sicil_no=NULL WHERE id=?",
                       (ad, brans, unvan, personel_tipi, kadro_durumu, mevcut[0]))
             kimlik = int(mevcut[0])
         else:
@@ -74,14 +78,18 @@ def personel_sil(vt: Veritabani, personel_id: int) -> None:
     """Personeli listeden çıkarır.
 
     Görevlendirmesi bulunan kişi silinemez: silinirse üretilmiş evrak ile
-    veritabanı çelişir. Böyle bir kişi pasife alınmalıdır.
+    veritabanı çelişir. Böyle bir kişi pasife alınmalıdır. Yalnız geçerli
+    planlardaki görevler sayılır; yerine yenisi kaydedilmiş taslak bir daha
+    açılamaz ve silmeyi engellememelidir.
     """
     with vt.baglan() as b:
         satir = b.execute("SELECT ad FROM v_personel WHERE id=?", (personel_id,)).fetchone()
         if not satir:
             raise HizmetHatasi("Personel bulunamadı.")
-        gorev = b.execute("SELECT count(*) FROM v_gorevlendirme WHERE personel_id=?",
-                          (personel_id,)).fetchone()[0]
+        gorev = b.execute(
+            "SELECT count(*) FROM v_gorevlendirme g JOIN v_oturum o ON o.id=g.oturum_id"
+            " JOIN v_plan p ON p.id=o.plan_id WHERE g.personel_id=?",
+            (personel_id,)).fetchone()[0]
         if gorev:
             raise HizmetHatasi(
                 f"{satir[0]} için {gorev} sınav görevi kayıtlı; silinemez. "
