@@ -20,7 +20,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Iterable
 
 from .modeller import (
-    Ciddiyet, GorevRolu, Gorevlendirme, IkiAsamaliSayim, Ihlal, Musaitsizlik, Oturum,
+    Ciddiyet, GorevRolu, IkiAsamaliSayim, Ihlal, Musaitsizlik, Oturum,
     OturumTuru, Personel, Plan, Salon,
 )
 from .metin import esitle, siralama_anahtari
@@ -118,7 +118,8 @@ KURALLAR: dict[str, KuralTanimi] = {t.kimlik: t for t in (
     _k("SP-03", "Gözcü sayısı = salon sayısı", "OKY md.58/2-b + okul kararı", Ciddiyet.ENGEL,
        "Öğrenci sayısının otuzu aşması ve/veya birden fazla salon kullanılması hâlinde her "
        "sınav salonu için bir gözcü görevlendirilir. Salon başına bir gözcü sayılması okul "
-       "kararıdır; mevzuat 'ayrıca bir gözcü daha' der."),
+       "kararıdır; mevzuat 'ayrıca bir gözcü daha' der. Öğrenci sayısı ayrılan salonların "
+       "kapasitesini aşarsa uyarı verilir: kapasite okulun kaydıdır, mevzuat ölçü koymaz."),
     _k("SP-04", "Düzey birleştirme", "OKY md.58/2-c (Ek cümle:RG-8/9/2023-32303)", Ciddiyet.ENGEL,
        "Farklı sınıflardaki aynı dersin öğrenci sayısı toplamda otuzu aşmıyorsa sınavlar "
        "birleştirilebilir. Aynı öğrenci aynı dersin iki düzeyinden sorumluysa birleştirilemez, "
@@ -252,8 +253,9 @@ def salonlara_dagit(ogrenci_sayisi: int, kapasiteler: list[int],
                 kalan -= 1
                 ilerledi = True
         if not ilerledi:
-            # Kapasite yetmiyor: fazlalık son salona yazılır, doğrulayıcı
-            # salon yetersizliğini planlama aşamasında zaten bildirir.
+            # Kapasite yetmiyor (eski taslak ya da sonradan küçültülen
+            # salon): öğrenci açıkta kalmasın diye fazlalık son salona
+            # yazılır; doğrulayıcı bunu bildirir (bkz. `_salon_kapasitesi`).
             adetler[-1] += kalan
             break
     return adetler
@@ -725,6 +727,31 @@ def _salon_cakismasi(plan: Plan, salonlar: dict[int, Salon]) -> list[Ihlal]:
     return ihlaller
 
 
+def _salon_kapasitesi(plan: Plan, salonlar: dict[int, Salon]) -> list[Ihlal]:
+    """Öğrencilerin ayrılan salonlara sığıp sığmadığı.
+
+    Planlayıcı kapasiteyi gözetir; aşım eski sürümde üretilmiş bir taslakta ya
+    da salonun kapasitesi plan kurulduktan sonra küçültülünce görülür. Mevzuat
+    salon kapasitesi koymadığı için engel değil uyarıdır: kesinleştirme kararı
+    müdürlüğündür. Kaydı bulunamayan salon varsa hüküm verilmez.
+    """
+    ihlaller = []
+    for oturum in plan.oturumlar:
+        if not oturum.salon_kimlikleri or any(s not in salonlar for s in oturum.salon_kimlikleri):
+            continue
+        kapasite = sum(min(salonlar[s].kapasite, SALON_OGRENCI_UST_SINIRI)
+                       for s in oturum.salon_kimlikleri)
+        if oturum.ogrenci_sayisi > kapasite:
+            adlar = ", ".join(salonlar[s].ad for s in oturum.salon_kimlikleri)
+            ihlaller.append(ihlal(
+                "SP-03", f"{oturum.anahtar}:kapasite",
+                f"{oturum.ders_adi} sınavında {oturum.ogrenci_sayisi} öğrenci var; ayrılan "
+                f"salonlar ({adlar}) {kapasite} öğrenci alır. Planı yeniden üretin ya da salon "
+                "kapasitesini gözden geçirin.",
+                Ciddiyet.UYARI))
+    return ihlaller
+
+
 def _ek05_sayac(plan: Plan, baglam: DogrulamaBaglami) -> list[Ihlal]:
     """Yıllık 12/15 sınırı: bu planın görevleri, yılın diğer planlarıyla birlikte."""
     oturum_tarihi = {o.anahtar: o.tarih for o in plan.oturumlar}
@@ -777,6 +804,7 @@ def dogrula_plan(plan: Plan, baglam: DogrulamaBaglami,
         ihlaller += _personel_slot_cakismasi(plan, baglam)
         ihlaller += _ek05_sayac(plan, baglam)
     ihlaller += _salon_cakismasi(plan, salonlar or {})
+    ihlaller += _salon_kapasitesi(plan, salonlar or {})
     return sorted(ihlaller, key=lambda i: (
         {"ENGEL": 0, "UYARI": 1, "BILGI": 2}[i.ciddiyet.value],
         i.kural_kimligi,

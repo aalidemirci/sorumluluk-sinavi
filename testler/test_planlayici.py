@@ -567,3 +567,138 @@ def test_birlesik_ders_iki_alandan_komisyon_kurar() -> None:
     branslar = {p.brans for p in personel if p.kimlik in kimlikler}
     assert branslar == {"Görsel Sanatlar", "Müzik"}
     assert engelleri_ayikla(sonuc.ihlaller) == []
+
+
+# ================================================ salon kapasitesi ve alan öğretmeni
+
+def _cok_ogrencili(adetler: dict[str, int], duzey: int = 9) -> list[SorumlulukKaydi]:
+    """Ders başına ayrı öğrenciler: öğrenci çakışması sınavları ayırmaz."""
+    kayitlar = []
+    for sira, (ders, adet) in enumerate(adetler.items(), 1):
+        kayitlar += [kayit(f"{sira}{i:03d}", f"{duzey}/A", duzey, ders) for i in range(adet)]
+    return kayitlar
+
+
+def _tek_saatlik(uygulama_suresi: int = 40, saatler=(time(9, 0),)) -> PlanParametreleri:
+    return PlanParametreleri(pencere_kodu="P1", hedef_gun_sayisi=1, slot_saatleri=saatler,
+                             uygulama_suresi_dakika=uygulama_suresi)
+
+
+def _dar_uret(kayitlar, ayarlar, salonlar, personel, parametreler, gun_sayisi: int = 1):
+    gunler = gunleri_listele(*PENCERE, False)[:gun_sayisi]
+    return plan_uret(birimleri_olustur(kayitlar, ayarlar, salonlar), parametreler, gunler,
+                     personel, salonlar, PENCERE)
+
+
+def _asanlar(sonuc, salonlar) -> list[str]:
+    kapasite = {s.kimlik: min(s.kapasite, 30) for s in salonlar}
+    return [o.ders_adi for o in sonuc.plan.oturumlar
+            if sum(kapasite[k] for k in o.salon_kimlikleri) < o.ogrenci_sayisi]
+
+
+IKI_AYRI_DERS = {"MATEMATİK": DersAyari("Matematik"), "FİZİK": DersAyari("Fizik")}
+
+
+def test_ayni_saatteki_sinavlar_kucuk_salona_tasmaz() -> None:
+    """25'er öğrencili iki sınav 30 ve 20 kişilik iki salona aynı saatte sığmaz.
+
+    Eski sürüm yalnız salon sayısına bakıp ikisini aynı saate koyuyor, birini
+    20 kişilik salona yazıyordu ve hiçbir uyarı çıkmıyordu.
+    """
+    salonlar = [Salon(1, "Büyük", 30), Salon(2, "Küçük", 20)]
+    personel = personel_kadrosu({"Matematik": 3, "Fizik": 3, "Tarih": 4})
+    kayitlar = _cok_ogrencili({"MATEMATİK": 25, "FİZİK": 25})
+    with pytest.raises(PlanlamaBasarisiz):
+        _dar_uret(kayitlar, IKI_AYRI_DERS, salonlar, personel, _tek_saatlik())
+    sonuc = _dar_uret(kayitlar, IKI_AYRI_DERS, salonlar, personel,
+                  _tek_saatlik(saatler=(time(9, 0), time(10, 0))))
+    assert _asanlar(sonuc, salonlar) == []
+    assert len({o.saat for o in sonuc.plan.oturumlar}) == 2
+
+
+def test_kapasite_yetiyorsa_sinavlar_ayni_saatte_kalir() -> None:
+    """Olumsuz senaryo: 25 ve 18 öğrenci aynı salonlara sığar; saat boşa harcanmaz."""
+    salonlar = [Salon(1, "Küçük", 20), Salon(2, "Büyük", 30)]
+    personel = personel_kadrosu({"Matematik": 3, "Fizik": 3, "Tarih": 4})
+    sonuc = _dar_uret(_cok_ogrencili({"MATEMATİK": 18, "FİZİK": 25}), IKI_AYRI_DERS, salonlar,
+                  personel, _tek_saatlik())
+    assert {o.ders_adi: o.salon_kimlikleri for o in sonuc.plan.oturumlar} == {
+        "MATEMATİK": (1,), "FİZİK": (2,)}
+
+
+def test_farkli_sayida_salon_isteyen_sinavlar_yan_yana_sigdirilir() -> None:
+    """31 öğrenci (iki salon) ile 16 öğrenci 30, 20 ve 10 kişilik salonlara sığar;
+    16 kişilik sınav en büyük salonu alırsa sığmazdı."""
+    salonlar = [Salon(1, "A", 30), Salon(2, "B", 20), Salon(3, "C", 10)]
+    personel = personel_kadrosu({"Matematik": 3, "Fizik": 3, "Tarih": 4})
+    sonuc = _dar_uret(_cok_ogrencili({"MATEMATİK": 31, "FİZİK": 16}), IKI_AYRI_DERS, salonlar,
+                  personel, _tek_saatlik())
+    assert _asanlar(sonuc, salonlar) == []
+
+
+def test_uzun_uygulama_sinavi_buyuk_salonu_tutarken_kapasite_gozetilir() -> None:
+    """90 dakikalık uygulama (OKY md.45/1-f) sonraki saatte de salonunu tutar."""
+    salonlar = [Salon(1, "Büyük", 30), Salon(2, "Küçük", 20)]
+    personel = personel_kadrosu({"İngilizce": 3, "Fizik": 3, "Tarih": 6})
+    ayar = {"İNGİLİZCE": DersAyari("İngilizce", iki_asamali_mi=True),
+            "FİZİK": DersAyari("Fizik")}
+    sonuc = _dar_uret(_cok_ogrencili({"İNGİLİZCE": 25, "FİZİK": 25}), ayar, salonlar, personel,
+                  _tek_saatlik(90, tuple(time(s, 0) for s in (8, 9, 10, 11))))
+    assert _asanlar(sonuc, salonlar) == []
+    assert engelleri_ayikla(sonuc.ihlaller) == []
+
+
+def _alan_uyeleri(sonuc, personel, ders: str) -> list[int]:
+    brans = {p.kimlik: p.brans for p in personel}
+    oturum = next(o for o in sonuc.plan.oturumlar if o.ders_adi == ders)
+    return [g.personel_kimligi for g in sonuc.plan.oturum_gorevleri(oturum.anahtar)
+            if g.rol is GorevRolu.KOMISYON_UYESI
+            and brans[g.personel_kimligi] in oturum.alan_branslari]
+
+
+def test_ayni_saatteki_iki_sinav_alan_ogretmenini_paylasir() -> None:
+    """OKY md.58/2-a: her sınava en az bir alan öğretmeni.
+
+    Eski sürümde ilk sınav iki matematik öğretmenini de alıyor, ikincisi
+    "öğretmen bulunamadı" diye bütün planı düşürüyordu.
+    """
+    ayar = {"MATEMATİK": DersAyari("Matematik"), "SEÇMELİ MATEMATİK": DersAyari("Matematik")}
+    personel = personel_kadrosu({"Matematik": 2, "Tarih": 4})
+    sonuc = _dar_uret(_cok_ogrencili({"MATEMATİK": 10, "SEÇMELİ MATEMATİK": 10}), ayar, SALONLAR,
+                  personel, _tek_saatlik())
+    birinci, ikinci = (_alan_uyeleri(sonuc, personel, d) for d in ayar)
+    assert len(birinci) == len(ikinci) == 1 and birinci != ikinci
+    assert engelleri_ayikla(sonuc.ihlaller) == []
+    gerekceler = {g.gerekce for g in sonuc.plan.gorevlendirmeler if g.gerekce}
+    assert gerekceler and all(g.startswith("Aynı saatte") for g in gerekceler)
+
+
+def test_gozcu_baska_sinavin_tek_alan_ogretmeni_olamaz() -> None:
+    """Görev yükü en az olan kişi, aynı saatteki sınavın tek alan öğretmeni olabilir."""
+    personel = personel_kadrosu({"Fizik": 1, "Matematik": 2, "Tarih": 3})
+    fizikci = personel[0].kimlik
+    sonuc = _dar_uret(_cok_ogrencili({"MATEMATİK": 10, "FİZİK": 10}), IKI_AYRI_DERS, SALONLAR, personel,
+                  _tek_saatlik())
+    assert _alan_uyeleri(sonuc, personel, "FİZİK") == [fizikci]
+    assert engelleri_ayikla(sonuc.ihlaller) == []
+
+
+def test_okulda_tek_alan_ogretmeni_varsa_gerekce_bunu_soyler() -> None:
+    """Olumsuz senaryo: okulda ikinci alan öğretmeni yokken gerekçe saatten söz etmez."""
+    personel = personel_kadrosu({"Fizik": 1, "Tarih": 3})
+    sonuc = _dar_uret(_cok_ogrencili({"FİZİK": 10}), IKI_AYRI_DERS, SALONLAR, personel, _tek_saatlik())
+    assert {g.gerekce.split(" alan")[0] for g in sonuc.plan.gorevlendirmeler if g.gerekce} == {
+        "Okulda ikinci Fizik"}
+
+
+def test_birlesik_ders_ile_kendi_dersi_ayni_ogretmene_guvenmez() -> None:
+    """Tek müzik öğretmeni, birleşik ders ile Müzik sınavına aynı anda yetmez."""
+    ayar = {"GÖRSEL SANATLAR/MÜZİK": DersAyari("Görsel Sanatlar", esdeger_branslar=("Müzik",)),
+            "MÜZİK": DersAyari("Müzik")}
+    kayitlar = _cok_ogrencili({"GÖRSEL SANATLAR/MÜZİK": 5, "MÜZİK": 5})
+    with pytest.raises(PlanlamaBasarisiz, match="verilen kısıtlarla"):
+        _dar_uret(kayitlar, ayar, SALONLAR, personel_kadrosu({"Müzik": 1, "Tarih": 6}),
+              _tek_saatlik())
+    personel = personel_kadrosu({"Müzik": 1, "Görsel Sanatlar": 1, "Tarih": 6})
+    sonuc = _dar_uret(kayitlar, ayar, SALONLAR, personel, _tek_saatlik())
+    assert engelleri_ayikla(sonuc.ihlaller) == []

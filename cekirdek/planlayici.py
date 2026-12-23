@@ -20,10 +20,14 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, time
 from hashlib import sha256
+from itertools import combinations
 from time import perf_counter
 from typing import Callable
 
-from .kurallar import DogrulamaBaglami, GUNLUK_SINAV_TAVANI, dogrula_plan, musait_degil_mi
+from .kurallar import (
+    DogrulamaBaglami, GUNLUK_SINAV_TAVANI, SALON_OGRENCI_UST_SINIRI, dogrula_plan,
+    musait_degil_mi,
+)
 from .metin import esitle, siralama_anahtari
 from .modeller import (
     GorevRolu, Gorevlendirme, Ihlal, Musaitsizlik, Oturum, OturumTuru, Personel, Plan,
@@ -171,6 +175,92 @@ def yerlesim_desenleri(birim: SinavBirimi, parametreler: PlanParametreleri
     return desenler
 
 
+def _oturum_kapsamlari(desen: Desen, birim: SinavBirimi, parametreler: PlanParametreleri
+                       ) -> tuple[tuple[int, ...], ...]:
+    """Desendeki her oturumun tek başına kapladığı slotlar (ilki başladığı slottur)."""
+    dakikalar = [_dakika(s) for s in parametreler.slot_saatleri]
+    return tuple(
+        tuple(j for j in range(ilk, len(dakikalar))
+              if dakikalar[j] < dakikalar[ilk] + parametreler.oturum_suresi(tur))
+        for tur, ilk in zip(birim.oturum_turleri, desen[0]))
+
+
+@dataclass(frozen=True)
+class _SalonTalebi:
+    """Gün içinde bir oturumun salon isteği."""
+
+    anahtar: tuple[int, int]        # (birim no, birimin kaçıncı oturumu)
+    ogrenci: int
+    salon_sayisi: int
+    kapsam: tuple[int, ...]         # kapladığı slotlar; ilki başladığı slot
+
+
+def _salonlari_dagit(talepler: list[_SalonTalebi], salonlar: list[Salon],
+                     buyuk_once: bool) -> dict[tuple[int, int], tuple[int, ...]] | None:
+    """Aynı anda süren oturumlara, öğrencilerini alan salonları verir; olmuyorsa None.
+
+    Slot sırasıyla ilerlenir; uzun oturumun salonu süresi boyunca dolu kalır.
+    Aynı saatte salon başına öğrencisi çok olan önce seçer. `buyuk_once`
+    doğruysa en büyük boş salonlar verilir (öğrenciler ferah oturur), değilse
+    yeten en küçük salonlar verilir; ikincisi farklı sayıda salon isteyen
+    sınavlar yan yana geldiğinde birincinin bulamadığı dağılımı bulur.
+    """
+    kapasite = {s.kimlik: min(s.kapasite, SALON_OGRENCI_UST_SINIRI) for s in salonlar}
+    sirali = sorted(salonlar, key=lambda s: (-kapasite[s.kimlik], -s.kapasite, s.kimlik))
+    dolu: dict[int, set[int]] = defaultdict(set)
+    sonuc: dict[tuple[int, int], tuple[int, ...]] = {}
+    for talep in sorted(talepler, key=lambda t: (
+            t.kapsam[0], -t.ogrenci / t.salon_sayisi, -t.salon_sayisi, t.anahtar)):
+        bos = [s.kimlik for s in sirali
+               if not any(s.kimlik in dolu[slot] for slot in talep.kapsam)]
+        # Art arda gelen salon öbekleri: ilki en büyük, sonuncusu en küçük.
+        obekler = [tuple(bos[i:i + talep.salon_sayisi])
+                   for i in range(len(bos) - talep.salon_sayisi + 1)]
+        yetenler = [o for o in obekler if sum(kapasite[k] for k in o) >= talep.ogrenci]
+        if not yetenler:
+            return None
+        if buyuk_once:
+            secilen = yetenler[0]
+        else:
+            secilen = min(yetenler, key=lambda o: sum(kapasite[k] for k in o))
+        sonuc[talep.anahtar] = secilen
+        for slot in talep.kapsam:
+            dolu[slot].update(secilen)
+    return sonuc
+
+
+def _eslenebilir_mi(kumeler: list[frozenset[int]]) -> bool:
+    """Her kümeye başka kümeye verilmemiş bir kişi düşebilir mi (iki parçalı eşleme)?"""
+    sahip: dict[int, int] = {}
+
+    def yer_bul(sira: int, denenen: set[int]) -> bool:
+        for kisi in kumeler[sira]:
+            if kisi not in denenen:
+                denenen.add(kisi)
+                if kisi not in sahip or yer_bul(sahip[kisi], denenen):
+                    sahip[kisi] = sira
+                    return True
+        return False
+
+    return all(yer_bul(sira, set()) for sira in range(len(kumeler)))
+
+
+def _kesisen_imza_kumeleri(imzalar: list[frozenset[str]]) -> list[tuple[int, ...]]:
+    """Ortak branşı olan imzaların birlikte denetlenecek alt kümeleri.
+
+    Birleşik ders (Görsel Sanatlar/Müzik) ile Müzik dersi aynı saate düşerse
+    tek müzik öğretmeni ikisi için ayrı ayrı yeterli görünür. Hall koşulu: bir
+    imza kümesinin istediği öğretmen, o imzaların birleşimindeki öğretmen
+    sayısını aşamaz. Ortak branşı olmayan imzalarda tekil denetim yeter.
+    """
+    bilesenler: list[set[int]] = []
+    for sira, imza in enumerate(imzalar):
+        komsu = [b for b in bilesenler if any(imzalar[i] & imza for i in b)]
+        bilesenler = [b for b in bilesenler if b not in komsu] + [{sira}.union(*komsu)]
+    return [alt for bilesen in bilesenler for boy in range(2, len(bilesen) + 1)
+            for alt in combinations(sorted(bilesen), boy)]
+
+
 @dataclass
 class _Izgara:
     """Yerleştirme sırasında tutulan durum.
@@ -181,18 +271,21 @@ class _Izgara:
 
     gun_sayisi: int
     slot_sayisi: int
-    salon_adedi: int
+    salonlar: list[Salon]
     yer_gorevli: list[int]                       # yer -> görev alabilecek kişi
     yer_brans_arzi: dict[frozenset[str], list[int]]  # imza -> yer -> alan öğretmeni
 
     def hazirla(self, birimler: list[SinavBirimi], yuk_fn: Callable[[SinavBirimi], int],
                 sinir_fn: Callable[[str], int],
-                kapsamlar: list[list[tuple[int, ...] | None]]) -> None:
+                kapsamlar: list[list[tuple[int, ...] | None]],
+                oturum_kapsamlari: list[list[tuple[tuple[int, ...], ...] | None]]) -> None:
         """Birimleri ve öğrencileri tamsayı indekslere çevirir.
 
         `kapsamlar[b][s]`: b. birim s. slotta başlarsa kapladığı slotlar
-        (bkz. `yerlesim_desenleri`); sığmıyorsa None.
+        (bkz. `yerlesim_desenleri`); sığmıyorsa None. `oturum_kapsamlari`
+        aynı bilgiyi oturum oturum taşır; salonlar oturum başına ayrılır.
         """
+        self.salon_adedi = len(self.salonlar)
         ogrenciler = sorted({o for b in birimler for o in b.ogrenci_anahtarlari})
         self._ogrenci_indisi = {o: i for i, o in enumerate(ogrenciler)}
         self._ogrenci_sayisi = len(ogrenciler)
@@ -208,6 +301,12 @@ class _Izgara:
             arz = self.yer_brans_arzi.get(imza, bos)
             for yer in range(yer_sayisi):
                 self._yer_arz[yer * self.imza_sayisi + sira] = arz[yer]
+        self._imza_kumeleri: list[list[tuple[tuple[int, ...], list[int]]]] = [
+            [] for _ in imzalar]
+        for kume in _kesisen_imza_kumeleri(imzalar):
+            arz = self.yer_brans_arzi.get(frozenset().union(*(imzalar[i] for i in kume)), bos)
+            for sira in kume:
+                self._imza_kumeleri[sira].append((kume, arz))
 
         self.birim_ogrencileri = [
             tuple(self._ogrenci_indisi[o] for o in b.ogrenci_anahtarlari) for b in birimler]
@@ -216,6 +315,20 @@ class _Izgara:
         self.birim_kapsami = kapsamlar
         self.birim_salonu = [b.salon_sayisi for b in birimler]
         self.birim_gorevlisi = [b.gorevli_ihtiyaci for b in birimler]
+        self._birim_talepleri = [
+            [tuple(_SalonTalebi((no, adim), birim.ogrenci_sayisi, birim.salon_sayisi, kapsam)
+                   for adim, kapsam in enumerate(kapsamlar_ or ()))
+             for kapsamlar_ in oturum_kapsamlari[no]]
+            for no, birim in enumerate(birimler)]
+        # Hangi salon verilirse verilsin sığan sınavlar için salon seçimi
+        # önemsizdir; salon adedi denetimi yeter. Ötekiler ("dar") o saatin
+        # dağıtımı kurularak denetlenir.
+        en_kucuk = min((min(s.kapasite, SALON_OGRENCI_UST_SINIRI) for s in self.salonlar),
+                       default=0)
+        self._birim_dar_mi = [b.ogrenci_sayisi > b.salon_sayisi * en_kucuk for b in birimler]
+        self._yer_talepleri: list[dict[tuple[int, int], _SalonTalebi]] = [
+            {} for _ in range(yer_sayisi)]
+        self._salon_onbellegi: dict[tuple, bool] = {}
 
         self.slot_salon = [0] * yer_sayisi
         self.slot_gorevli = [0] * yer_sayisi
@@ -240,6 +353,9 @@ class _Izgara:
             hucre = yer * self.imza_sayisi + imza
             if self.slot_brans[hucre] + 1 > self._yer_arz[hucre]:
                 return False
+            for kume, arz in self._imza_kumeleri[imza]:
+                if sum(self.slot_brans[yer * self.imza_sayisi + i] for i in kume) + 1 > arz[yer]:
+                    return False
         yuk = self.birim_yuku[birim_no]
         for ogrenci in self.birim_ogrencileri[birim_no]:
             if self.ogrenci_gun[ogrenci * self.gun_sayisi + gun] + yuk > self._ogrenci_siniri[ogrenci]:
@@ -248,7 +364,71 @@ class _Izgara:
             for slot in kapsam:
                 if self.ogrenci_slot[satir + taban + slot]:
                     return False
+        return self._salon_yeter_mi(birim_no, gun, ilk_slot)
+
+    def _es_zamanlilar(self, talep: _SalonTalebi, gun: int,
+                       ek: tuple[_SalonTalebi, ...] = ()) -> list[_SalonTalebi]:
+        """Salonu bu oturumunkini etkileyebilen oturumlar (kendisi dâhil).
+
+        Süresi sonraki saate taşmayan sınavlarda bunlar aynı saatte
+        başlayanlardır; uzun uygulama sınavı kapladığı saatleri birbirine
+        bağlar. `ek` ızgaraya henüz işlenmemiş oturumlardır.
+        """
+        taban = gun * self.slot_sayisi
+        obek = {talep.anahtar: talep}
+        bakilacak, bakilan = list(talep.kapsam), set()
+        while bakilacak:
+            slot = bakilacak.pop()
+            if slot in bakilan:
+                continue
+            bakilan.add(slot)
+            for diger in (*self._yer_talepleri[taban + slot].values(),
+                          *(t for t in ek if slot in t.kapsam)):
+                if diger.anahtar not in obek:
+                    obek[diger.anahtar] = diger
+                    bakilacak.extend(diger.kapsam)
+        return list(obek.values())
+
+    def _salon_yeter_mi(self, birim_no: int, gun: int, ilk_slot: int) -> bool:
+        """Birim buraya konursa o saatlerdeki sınavların hepsi salonlara sığar mı?
+
+        Eski sürüm yalnız salon sayısına bakıyordu: 30 ve 20 kişilik iki
+        salonlu okulda 25'er öğrencili iki sınav aynı saate konuyor, biri 20
+        kişilik salona düşüyordu. Arama bu soruyu on binlerce kez sorar;
+        cevap yalnız öğrenci ve salon sayılarına bağlı olduğundan saklanır.
+        """
+        yeniler = self._birim_talepleri[birim_no][ilk_slot]
+        for talep in yeniler:
+            obek = self._es_zamanlilar(talep, gun, yeniler)
+            if not any(self._birim_dar_mi[t.anahtar[0]] for t in obek):
+                continue
+            ilk = min(t.kapsam[0] for t in obek)
+            bicim = tuple(sorted((t.ogrenci, t.salon_sayisi, t.kapsam[0] - ilk, len(t.kapsam))
+                                 for t in obek))
+            if bicim not in self._salon_onbellegi:
+                self._salon_onbellegi[bicim] = self._obek_salonlari(obek) is not None
+            if not self._salon_onbellegi[bicim]:
+                return False
         return True
+
+    def _obek_salonlari(self, obek: list[_SalonTalebi]
+                        ) -> dict[tuple[int, int], tuple[int, ...]] | None:
+        return (_salonlari_dagit(obek, self.salonlar, buyuk_once=True)
+                or _salonlari_dagit(obek, self.salonlar, buyuk_once=False))
+
+    def oturum_salonlari(self) -> dict[tuple[int, int], tuple[int, ...]]:
+        """Yerleşim bitince salonlar: (birim no, oturum sırası) -> salon kimlikleri.
+
+        Yerleştirme ile aynı dağıtımı kullanır; ızgaranın "sığar" dediği saat
+        burada da sığar.
+        """
+        salonlar: dict[tuple[int, int], tuple[int, ...]] = {}
+        for yer, talepler in enumerate(self._yer_talepleri):
+            for talep in talepler.values():
+                if talep.anahtar not in salonlar:
+                    obek = self._es_zamanlilar(talep, yer // self.slot_sayisi)
+                    salonlar.update(self._obek_salonlari(obek) or {})
+        return salonlar
 
     def _uygula(self, birim_no: int, gun: int, ilk_slot: int, isaret: int) -> None:
         kapsam = self.birim_kapsami[birim_no][ilk_slot]
@@ -261,6 +441,12 @@ class _Izgara:
             self.slot_gorevli[yer] += gorevli * isaret
             self.slot_brans[yer * self.imza_sayisi + imza] += isaret
         self.gun_yuku[gun] += len(kapsam) * isaret
+        for talep in self._birim_talepleri[birim_no][ilk_slot]:
+            for slot in talep.kapsam:
+                if isaret > 0:
+                    self._yer_talepleri[taban + slot][talep.anahtar] = talep
+                else:
+                    del self._yer_talepleri[taban + slot][talep.anahtar]
         for ogrenci in self.birim_ogrencileri[birim_no]:
             self.ogrenci_gun[ogrenci * self.gun_sayisi + gun] += yuk * isaret
             satir = ogrenci * self.gun_sayisi * self.slot_sayisi
@@ -502,17 +688,49 @@ YONETICI_GEREKCESI = ("Yeterli uygun öğretmen bulunamadığından yönetici g�
                       "Karar md.12/2-c gereği ücretlendirilmez.")
 
 
+@dataclass(frozen=True)
+class _AlanTalebi:
+    """Henüz görevlendirilmemiş bir oturumun alan öğretmeni ihtiyacı."""
+
+    oturum_anahtari: str
+    kapsam: frozenset[int]          # kapladığı slotlar
+    adaylar: frozenset[int]         # o saatte müsait alan öğretmenleri
+
+
+def _feda_edilebilir_mi(kisi: int, secilen: set[int], talepler: list[_AlanTalebi],
+                        kapsam: frozenset[int], dolu: dict[int, set[int]]) -> bool:
+    """Kişi bu oturuma verilirse bekleyen sınavlar alan öğretmensiz kalır mı?
+
+    SP-02 her sınava en az bir alan öğretmeni ister (OKY md.58/2-a). Eski
+    sürüm bunu gözetmeden sırayla seçiyordu: iki matematik öğretmeni olan
+    okulda aynı saatteki iki matematik sınavının ilki ikisini de alıyor,
+    ikincisi "öğretmen bulunamadı" diye bütün planı düşürüyordu; oysa her
+    sınava bir alan öğretmeni ile bir başka öğretmen verilebilirdi.
+    """
+    alinan = secilen | {kisi}
+    for slot in kapsam:
+        kumeler = [t.adaylar - alinan - set().union(*(dolu[s] for s in t.kapsam))
+                   for t in talepler if slot in t.kapsam]
+        if not _eslenebilir_mi(kumeler):
+            return False
+    return True
+
+
 def _gorevlendir(oturum: Oturum, birim: SinavBirimi, uygun: list[Personel],
                  sayac: _GorevSayaci, tercih_komisyon: frozenset[int],
                  tercih_gozcu: frozenset[int],
-                 gozcu_farkli_brans: bool) -> tuple[list[Gorevlendirme], list[str]]:
+                 gozcu_farkli_brans: bool,
+                 feda_edilebilir: Callable[[int, set[int]], bool] = lambda _kisi, _secilen: True,
+                 okul_alan_sayisi: int = 0) -> tuple[list[Gorevlendirme], list[str]]:
     """Bir oturumun komisyonunu ve gözcülerini seçer.
 
     SP-02: iki sınav öğretmeni, en az biri alan öğretmeni. İkinci alan
     öğretmeni yoksa gerekçe üretilir. Gözcünün sınav branşından farklı
     olması okul kararıdır; sağlanamazsa engel değil, gerekçeli not olur.
     Gözcüler salonlara sırayla eşlenir (OKY md.58/2-b: her salon için bir
-    gözcü).
+    gözcü). `feda_edilebilir` bekleyen sınavların alan öğretmenini korur
+    (bkz. `_feda_edilebilir_mi`); `okul_alan_sayisi` gerekçenin "okulda yok"
+    mu "bu saatte yok" mu diyeceğini belirler.
     """
     alan_kumesi = _brans_imzasi(birim)
     secilen: set[int] = set()
@@ -520,7 +738,8 @@ def _gorevlendir(oturum: Oturum, birim: SinavBirimi, uygun: list[Personel],
     notlar: list[str] = []
 
     def kalanlar(kosul=None) -> list[Personel]:
-        return [p for p in uygun if p.kimlik not in secilen and (kosul is None or kosul(p))]
+        return [p for p in uygun if p.kimlik not in secilen and (kosul is None or kosul(p))
+                and feda_edilebilir(p.kimlik, secilen)]
 
     def alanda(kisi: Personel) -> bool:
         return esitle(kisi.brans) in alan_kumesi
@@ -559,8 +778,10 @@ def _gorevlendir(oturum: Oturum, birim: SinavBirimi, uygun: list[Personel],
                 f"{birim.etiket()} sınavı için ikinci komisyon üyesi bulunamadı "
                 f"({oturum.tarih.strftime('%d.%m.%Y')} {oturum.saat.strftime('%H:%M')}).")
         komisyon.append(diger[0])
-        gerekce = (f"Okulda ikinci {' / '.join(birim.alan_branslari)} alan öğretmeni "
-                   "bulunmadığından OKY md.58/2-a uyarınca bir alan öğretmeni ve bir "
+        alan_adi = " / ".join(birim.alan_branslari)
+        neden = (f"Aynı saatte görev alabilecek ikinci {alan_adi} alan öğretmeni"
+                 if okul_alan_sayisi > 1 else f"Okulda ikinci {alan_adi} alan öğretmeni")
+        gerekce = (f"{neden} bulunmadığından OKY md.58/2-a uyarınca bir alan öğretmeni ve bir "
                    "öğretmen görevlendirildi.")
     for uye in komisyon:
         secilen.add(uye.kimlik)
@@ -572,25 +793,32 @@ def _gorevlendir(oturum: Oturum, birim: SinavBirimi, uygun: list[Personel],
         sayac.ekle(uye.kimlik, GorevRolu.KOMISYON_UYESI)
 
     # 3) Gözcüler: salon başına bir kişi.
-    farkli = _aday_sirala(kalanlar(lambda p: esitle(p.brans) not in alan_kumesi),
-                          sayac, GorevRolu.GOZCU, tercih_gozcu)
-    havuz = list(farkli)
-    if len(havuz) < birim.salon_sayisi:
-        yedek = _aday_sirala(kalanlar(lambda p: p.kimlik not in {x.kimlik for x in havuz}),
-                             sayac, GorevRolu.GOZCU, tercih_gozcu)
-        if gozcu_farkli_brans and yedek:
+    havuz: list[Personel] = []
+
+    def gozcu_ekle(kosul=None) -> None:
+        """Adaylar tek tek alınır: alınan her gözcü ötekilerin feda edilebilirliğini değiştirir."""
+        for kisi in _aday_sirala(kalanlar(kosul), sayac, GorevRolu.GOZCU, tercih_gozcu):
+            if len(havuz) == birim.salon_sayisi:
+                break
+            if feda_edilebilir(kisi.kimlik, secilen):
+                havuz.append(kisi)
+                secilen.add(kisi.kimlik)
+
+    gozcu_ekle(lambda p: not alanda(p))
+    farkli_sayisi = len(havuz)
+    if farkli_sayisi < birim.salon_sayisi:
+        gozcu_ekle()
+        if gozcu_farkli_brans and len(havuz) > farkli_sayisi:
             notlar.append(
                 f"{birim.etiket()}: sınav branşından farklı yeterli gözcü bulunamadığı için "
                 "aynı branştan gözcü görevlendirildi.")
-        havuz += yedek
     if len(havuz) < birim.salon_sayisi:
         raise PlanlamaBasarisiz(
             f"{birim.etiket()} sınavı {birim.salon_sayisi} salonda yapılıyor ama "
             f"{oturum.tarih.strftime('%d.%m.%Y')} {oturum.saat.strftime('%H:%M')} saatinde "
             f"yalnız {len(havuz)} gözcü uygun.")
     salonlar = list(oturum.salon_kimlikleri) + [None] * birim.salon_sayisi
-    for sira, gozcu in enumerate(havuz[:birim.salon_sayisi]):
-        secilen.add(gozcu.kimlik)
+    for sira, gozcu in enumerate(havuz):
         ek = YONETICI_GEREKCESI if gozcu.yonetici_mi else ""
         gorevler.append(Gorevlendirme(oturum.anahtar, gozcu.kimlik, GorevRolu.GOZCU, ek,
                                       salon_kimligi=salonlar[sira]))
@@ -667,6 +895,9 @@ def plan_uret(birimler: list[SinavBirimi], parametreler: PlanParametreleri,
                   for imza in imzalar}
     desenler = [yerlesim_desenleri(b, parametreler) for b in birimler]
     kapsamlar = [[d[1] if d else None for d in birim_desenleri] for birim_desenleri in desenler]
+    oturum_kapsamlari = [[_oturum_kapsamlari(d, birim, parametreler) if d else None
+                          for d in birim_desenleri]
+                         for birim, birim_desenleri in zip(birimler, desenler)]
 
     # Görev alabilecek kişiler (gün, saat) başına bir kez hesaplanır. Izgara
     # için temkinli olunur: iki oturum türünün uzun süreliği esas alınır.
@@ -675,18 +906,24 @@ def plan_uret(birimler: list[SinavBirimi], parametreler: PlanParametreleri,
         (gun, saat): _musait_kume(uygun_personel, musaitsizlikler, gun, saat, izgara_suresi)
         for gun in gunler for saat in parametreler.slot_saatleri}
 
+    # Birlikte denetlenen imzaların birleşimi de tabloya girer (bkz.
+    # `_kesisen_imza_kumeleri`).
+    sirali_imzalar = sorted(imzalar, key=sorted)
+    brans_kimlikleri = {
+        imza: frozenset(p.kimlik for p in uygun_personel if esitle(p.brans) in imza)
+        for imza in imzalar | {frozenset().union(*(sirali_imzalar[i] for i in kume))
+                               for kume in _kesisen_imza_kumeleri(sirali_imzalar)}}
+
     def izgara_kur(deneme_gun: int, sinir_fn: Callable[[str], int]) -> _Izgara:
         yer_kumeleri = [musait[(gunler[g], parametreler.slot_saatleri[s])]
                         for g in range(deneme_gun) for s in range(slot_sayisi)]
-        brans_kimlikleri = {imza: frozenset(p.kimlik for p in uygun_personel
-                                            if esitle(p.brans) in imza) for imza in imzalar}
         izgara = _Izgara(
-            gun_sayisi=deneme_gun, slot_sayisi=slot_sayisi, salon_adedi=len(salonlar),
+            gun_sayisi=deneme_gun, slot_sayisi=slot_sayisi, salonlar=salonlar,
             yer_gorevli=[len(k) for k in yer_kumeleri],
             yer_brans_arzi={imza: [len(k & kisiler) for k in yer_kumeleri]
                             for imza, kisiler in brans_kimlikleri.items()})
         izgara.hazirla(birimler, lambda b: b.sinav_yuku(parametreler.iki_asamali_sayim),
-                       sinir_fn, kapsamlar)
+                       sinir_fn, kapsamlar, oturum_kapsamlari)
         return izgara
 
     # Gün sayısı kademeli artırılır: en kısa program hedeflenir, sığmazsa bir
@@ -723,40 +960,42 @@ def plan_uret(birimler: list[SinavBirimi], parametreler: PlanParametreleri,
     plan = Plan(parametreler)
     notlar: list[str] = []
     sayac = _GorevSayaci.baslangicla(baslangic_sayaclari)
-    salon_sirasi = sorted(salonlar, key=lambda s: (-s.kapasite, s.kimlik))
 
-    # Slot slot ilerlenir; her slotta salonlar ve görevliler paylaştırılır.
-    slot_birimleri: dict[tuple[int, int], list[tuple[SinavBirimi, OturumTuru, int]]] = defaultdict(list)
+    # Slot slot ilerlenir; her slotta görevliler paylaştırılır, salonlar günün
+    # tamamı için birlikte dağıtılmıştır.
+    slot_birimleri: dict[tuple[int, int], list[tuple[int, OturumTuru, int, tuple[int, ...]]]]
+    slot_birimleri = defaultdict(list)
+    bekleyen: dict[int, list[_AlanTalebi]] = defaultdict(list)
     for birim_no, (gun, ilk_slot) in enumerate(yerlesim):
         birim = birimler[birim_no]
-        baslangiclar = desenler[birim_no][ilk_slot][0]
-        for adim, (tur, slot) in enumerate(zip(birim.oturum_turleri, baslangiclar)):
-            slot_birimleri[(gun, slot)].append((birim, tur, adim))
+        for adim, (tur, kapsam) in enumerate(
+                zip(birim.oturum_turleri, oturum_kapsamlari[birim_no][ilk_slot])):
+            slot_birimleri[(gun, kapsam[0])].append((birim_no, tur, adim, kapsam))
+            bekleyen[gun].append(_AlanTalebi(
+                _oturum_anahtari(birim, tur), frozenset(kapsam),
+                brans_kimlikleri[_brans_imzasi(birim)]
+                & musait[(gunler[gun], parametreler.slot_saatleri[kapsam[0]])]))
+    salon_dagilimi = izgara.oturum_salonlari()
 
     birim_komisyonu: dict[str, frozenset[int]] = {}
     birim_gozcusu: dict[str, frozenset[int]] = {}
-    # Süresi sonraki slotlara taşan oturumun salonu ve görevlileri o slotlarda
-    # başka sınava verilmez; ızgara bu yerleri zaten saymıştır.
-    dakikalar = [_dakika(s) for s in parametreler.slot_saatleri]
-    suren_salonlar: dict[tuple[int, int], set[int]] = defaultdict(set)
-    suren_kisiler: dict[tuple[int, int], set[int]] = defaultdict(set)
+    # Süresi sonraki slotlara taşan oturumun görevlileri o slotlarda da doludur;
+    # ızgara bu yerleri zaten saymıştır.
+    dolu_kisiler: dict[int, dict[int, set[int]]] = defaultdict(lambda: defaultdict(set))
 
     for (gun, slot) in sorted(slot_birimleri):
         tarih = gunler[gun]
         saat = parametreler.slot_saatleri[slot]
-        kalan_salonlar = [s for s in salon_sirasi if s.kimlik not in suren_salonlar[(gun, slot)]]
-        slotta_secilen: set[int] = set(suren_kisiler[(gun, slot)])
         # Salon ihtiyacı çok olan ve branşı kıt olan sınav önce doyurulur.
         sirali = sorted(slot_birimleri[(gun, slot)], key=lambda x: (
-            -x[0].salon_sayisi,
-            brans_arzi.get(_brans_imzasi(x[0]), 0),
-            siralama_anahtari(x[0].ders_adi),
-            x[0].anahtar,
+            -birimler[x[0]].salon_sayisi,
+            brans_arzi.get(_brans_imzasi(birimler[x[0]]), 0),
+            siralama_anahtari(birimler[x[0]].ders_adi),
+            birimler[x[0]].anahtar,
         ))
-        for birim, tur, adim in sirali:
-            secili_salonlar = tuple(s.kimlik for s in kalan_salonlar[:birim.salon_sayisi])
-            kalan_salonlar = kalan_salonlar[birim.salon_sayisi:]
-            sure = parametreler.oturum_suresi(tur)
+        for birim_no, tur, adim, kapsam in sirali:
+            birim = birimler[birim_no]
+            dolu = dolu_kisiler[gun]
             oturum = Oturum(
                 anahtar=_oturum_anahtari(birim, tur),
                 ders_adi=birim.ders_adi,
@@ -765,8 +1004,8 @@ def plan_uret(birimler: list[SinavBirimi], parametreler: PlanParametreleri,
                 oturum_turu=tur,
                 tarih=tarih,
                 saat=saat,
-                sure_dakika=sure,
-                salon_kimlikleri=secili_salonlar,
+                sure_dakika=parametreler.oturum_suresi(tur),
+                salon_kimlikleri=salon_dagilimi[(birim_no, adim)],
                 alan_bransi=birim.alan_bransi,
                 esdeger_branslar=birim.esdeger_branslar,
                 birim_anahtari=birim.anahtar if birim.iki_asamali_mi else "",
@@ -778,24 +1017,27 @@ def plan_uret(birimler: list[SinavBirimi], parametreler: PlanParametreleri,
             # yerleştirmenin "sığar" dediği saatte görevli bulunamayabilirdi.
             musait_kisiler = musait[(tarih, saat)]
             uygun = [p for p in uygun_personel
-                     if p.kimlik not in slotta_secilen and p.kimlik in musait_kisiler]
+                     if p.kimlik not in dolu[slot] and p.kimlik in musait_kisiler]
+            bekleyen[gun] = [t for t in bekleyen[gun] if t.oturum_anahtari != oturum.anahtar]
+            # Yalnız bu oturumla aynı anda süren sınavların alan öğretmeni korunur.
+            talepler = [t for t in bekleyen[gun] if t.kapsam & set(kapsam)]
+            korunan = frozenset().union(*(t.adaylar for t in talepler))
             gorevler, gorev_notlari = _gorevlendir(
                 oturum, birim, uygun, sayac,
                 birim_komisyonu.get(birim.anahtar, frozenset()),
                 birim_gozcusu.get(birim.anahtar, frozenset()),
-                gozcu_farkli_brans)
+                gozcu_farkli_brans,
+                lambda kisi, secilen: kisi not in korunan or _feda_edilebilir_mi(
+                    kisi, secilen, talepler, frozenset(kapsam), dolu),
+                brans_arzi.get(_brans_imzasi(birim), 0))
             if adim == 0 and birim.iki_asamali_mi:
                 # OKY md.58/2-e: komisyonların aynı üyelerden oluşturulması esastır.
                 birim_komisyonu[birim.anahtar] = frozenset(
                     g.personel_kimligi for g in gorevler if g.rol is GorevRolu.KOMISYON_UYESI)
                 birim_gozcusu[birim.anahtar] = frozenset(
                     g.personel_kimligi for g in gorevler if g.rol is GorevRolu.GOZCU)
-            slotta_secilen.update(g.personel_kimligi for g in gorevler)
-            for sonraki in range(slot + 1, slot_sayisi):
-                if dakikalar[sonraki] >= dakikalar[slot] + sure:
-                    break
-                suren_salonlar[(gun, sonraki)].update(secili_salonlar)
-                suren_kisiler[(gun, sonraki)].update(g.personel_kimligi for g in gorevler)
+            for dolan in kapsam:
+                dolu[dolan].update(g.personel_kimligi for g in gorevler)
             plan.oturumlar.append(oturum)
             plan.gorevlendirmeler.extend(gorevler)
             notlar.extend(gorev_notlari)
