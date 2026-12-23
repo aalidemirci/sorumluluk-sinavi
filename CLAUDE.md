@@ -41,7 +41,7 @@ arayuz/     Qt (PySide6) masaüstü arayüzü: sayfalar/ her adımın ekranı,
             bilesenler.py ortak tablo/form parçaları, tema.py + palet.py görünüm
             (karar 0016). Renk yalnız palet.py'de tanımlanır.
 testler/    pytest; her kural olumsuz senaryosuyla birlikte test edilir
-yapim/      paketleme: Inno Setup betiği (Windows), deb_paketi.py (Pardus)
+yapim/      paketleme: windows_paketi.py + Inno Setup betiği, deb_paketi.py (Pardus)
 araclar/    tek seferlik yardımcı betikler (logo üretimi gibi)
 ```
 
@@ -143,7 +143,8 @@ iscc yapim/sorumluluk_sinavi.iss
 
 Kurulum dosyası Inno Setup 6 ister (`winget install JRSoftware.InnoSetup`);
 `iscc` PATH'te olmayabilir, `%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe`
-altındadır.
+altındadır. Yayımlanan Windows paketlerini GitHub Actions üretir
+(`windows-paketi.yml`, `yapim/windows_paketi.py`); komutlar yerel deneme içindir.
 
 Pardus paketi bu makinede üretilmez: `debian:12` kabında derlenir (yordam
 KURULUM.md → "Pardus paketini üretmek"), GitHub Actions da aynı kabı kullanır.
