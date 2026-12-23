@@ -30,6 +30,13 @@ derlenir.
 
 ## [Yayımlanmamış]
 
+## [0.9.0] — 24.12.2026
+
+Projenin genel denetiminde bulunan planlama, rapor aktarımı ve salon
+hatalarını gideren sürüm. Şema değişmedi; veritabanına dokunulmaz.
+Kesinleşmiş planlar olduğu gibi kalır; taslağı yeniden üretince salon ve
+görevli dağılımı değişebilir.
+
 ### Düzeltildi
 - 0.8.5 notu ve KURULUM.md, bazı yükseltmelerde Ayarlar → Uygulamalar
   kaydının eski sürümde kaldığını söylüyordu; bu yanlıştı. Kayıt her
