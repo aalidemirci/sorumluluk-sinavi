@@ -119,8 +119,10 @@ sağlanmıştır.
 - **e-Okul rapor biçimi.** OOK01001R1 ve OOK12001R010 raporlarının sütun
   düzeni değişirse ayrıştırıcı güncellenmeli. Ayrıştırıcı sessizce yanlış
   okumaz, hata verir.
-- **Kurum sicil numarası sütunu.** Personel raporunda bu sütun yoksa aynı
-  adlı iki öğretmen ayırt edilemez; içe aktarma hata vererek durur.
+- **Kurum sicil numarası sütunu.** Soyadı değişen öğretmen bu numarayla
+  tanınır; raporda sütun yoksa yeni kişi sayılır, eski kaydı pasife düşer.
+- **Aynı adlı iki öğretmen.** Kişi adıyla ayırt edildiği için içe aktarma
+  hata vererek durur; ileti, dosyada birinin adına branşını eklemeyi söyler.
 - **Inno Setup sürüm ayrıştırması.** `SURUM = "x.y.z"` satırının biçimi
   betik tarafından metin olarak okunur; `testler/test_surum.py` koruyor
   (bkz. `kararlar/0007-surum-tek-kaynakta.md`).

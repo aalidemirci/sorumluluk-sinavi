@@ -124,10 +124,14 @@ def test_toplam_satiri_personel_sayilmaz() -> None:
     assert all("toplam" not in esitle(k.ad) for k in rapor.kayitlar)
 
 
-def test_ayni_adli_iki_personel_sicilsiz_kabul_edilmez() -> None:
+def test_ayni_adli_iki_personel_kabul_edilmez() -> None:
+    """İleti eskiden sicil numarası istiyordu; oysa numara olsa da reddediliyordu.
+    Olumsuz senaryo: iletinin önerdiği gibi ad ayrıştırılınca rapor okunur."""
     ikiz = ORNEK_PERSONEL + [("Uydurma Matematikçi", "Öğretmen", "Kadrolu", "Kimya")]
-    with pytest.raises(RaporHatasi, match="kurum sicil numarası"):
+    with pytest.raises(RaporHatasi, match="adına branşını ekleyin"):
         personel_raporu_coz(personel_satirlari(ikiz), "ozet")
+    ayri = ORNEK_PERSONEL + [("Uydurma Matematikçi (Kimya)", "Öğretmen", "Kadrolu", "Kimya")]
+    assert len(personel_raporu_coz(personel_satirlari(ayri), "ozet").kayitlar) == len(ayri)
 
 
 def test_eksik_zorunlu_alan_satir_numarasiyla_bildirilir() -> None:
@@ -139,3 +143,37 @@ def test_eksik_zorunlu_alan_satir_numarasiyla_bildirilir() -> None:
 def test_baslik_bulunamazsa_anlasilir_hata_verir() -> None:
     with pytest.raises(RaporHatasi, match="Personel Listesi başlıkları"):
         personel_raporu_coz([["rastgele"], ["içerik"]], "ozet")
+
+
+# ==================================================== bozuk ve yanlış dosyalar
+
+@pytest.mark.parametrize("ad,icerik", [
+    ("rapor.xlsx", b"bozuk dosya"),
+    ("rapor.xls", b"<html><table></table></html>"),        # "Excel'e aktar" çıktısı
+    ("rapor.xlsx", b"PK\x03\x04yarim inmis dosya"),
+    ("rapor.xls", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"0" * 600),   # parolalı/bozuk
+])
+def test_bozuk_excel_dosyasi_ne_yapilacagini_soyler(tmp_path: Path, ad: str,
+                                                    icerik: bytes) -> None:
+    """Kitaplığın iç hatası (BadZipFile, XLRDError) kullanıcıya "Beklenmeyen hata"
+    olarak görünüyordu."""
+    dosya = tmp_path / ad
+    dosya.write_bytes(icerik)
+    with pytest.raises(RaporHatasi, match="SADECE VERİ"):
+        tablo_oku(dosya)
+
+
+def test_ici_xlsx_olan_xls_dosyasi_okunur(tmp_path: Path) -> None:
+    from openpyxl import Workbook
+    kitap = Workbook()
+    kitap.active.append(["Uydurma", 1])
+    kitap.save(tmp_path / "rapor.xlsx")
+    hedef = (tmp_path / "rapor.xlsx").rename(tmp_path / "rapor.xls")
+    assert tablo_oku(hedef) == [["Uydurma", 1]]
+
+
+@pytest.mark.parametrize("kodlama", ["utf-8-sig", "cp1254"])
+def test_turkce_excelin_csv_dosyasi_okunur(tmp_path: Path, kodlama: str) -> None:
+    dosya = tmp_path / "rapor.csv"
+    dosya.write_bytes("Öğrenci No;Adı Soyadı\r\n101;Uydurma Şığ, Bir\r\n".encode(kodlama))
+    assert tablo_oku(dosya) == [["Öğrenci No", "Adı Soyadı"], ["101", "Uydurma Şığ, Bir"]]

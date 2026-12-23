@@ -402,7 +402,8 @@ class PlanSayfasi(Sayfa):
         # de gösterilir; yoksa kart görünmez olur (SP-08 engeli zaten yazar).
         gunler = sorted(set(gunler) | {o.tarih for o in plan.oturumlar})
         saatler = sorted({o.saat for o in plan.oturumlar} | set(plan.parametreler.slot_saatleri))
-        salon_adlari = {s.kimlik: s.ad for s in hizmet.salonlari_getir(self.vt)}
+        salon_adlari = {s.kimlik: s.ad
+                        for s in hizmet.salonlari_getir(self.vt, yalniz_aktif=False)}
         kartlar = [kart_bilgisi(o, saatler, salon_adlari) for o in plan.oturumlar]
         self.takvim = SurukleBirakTakvim(gunler, saatler, kartlar, self.kart_birakildi,
                                          self.kart_secildi)
@@ -433,7 +434,8 @@ class PlanSayfasi(Sayfa):
         if self.takvim is not None:
             self.takvim.secimi_goster(anahtar)
         kisiler = {p.kimlik: p.ad for p in hizmet.personelleri_getir(self.vt, yalniz_aktif=False)}
-        salonlar = {s.kimlik: s.ad for s in hizmet.salonlari_getir(self.vt)}
+        salonlar = {s.kimlik: s.ad
+                    for s in hizmet.salonlari_getir(self.vt, yalniz_aktif=False)}
         gorevler = plan.oturum_gorevleri(anahtar)
         komisyon = ", ".join(kisiler.get(g.personel_kimligi, "?") for g in gorevler
                              if g.rol is GorevRolu.KOMISYON_UYESI) or "atanmadı"

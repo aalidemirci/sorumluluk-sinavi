@@ -384,3 +384,37 @@ def test_iki_asamali_derste_degisiklik_es_oturuma_da_uygulanir(vt, tmp_path: Pat
     for oturum in (yazili, uygulama):
         kimlikler = {g.personel_kimligi for g in sonuc.plan.oturum_gorevleri(oturum.anahtar)}
         assert aday["kimlik"] in kimlikler and uye.personel_kimligi not in kimlikler
+
+
+def test_kesin_planda_alan_ogretmeni_gerekceyle_baska_bransla_degisir(vt, tmp_path: Path) -> None:
+    """OKY md.58/2-a: ikinci alan öğretmeni bulunamıyorsa gerekçe yazılır.
+
+    Eski sürüm girilen gerekçeyi göreve işlemiyor, "gerekçe yazılmalıdır" diye
+    değişikliği reddediyordu. Olumsuz senaryo: iki alan öğretmeni birden
+    gidemez, en az biri alanda kalır.
+    """
+    _kur(vt, tmp_path)
+    plan_id = hizmet.plan_kaydet(vt, _plan(vt))
+    hizmet.plan_kesinlestir(vt, plan_id, "Uydurma 2026/7")
+    plan, _ = hizmet.plan_yukle(vt, plan_id)
+    oturum = next(o for o in plan.oturumlar if o.ders_adi == "MATEMATİK")
+
+    def degistir():
+        guncel, _ = hizmet.plan_yukle(vt, plan_id)
+        alan = {p.kimlik for p in hizmet.personelleri_getir(vt) if p.brans == "Matematik"}
+        uye = next(g for g in guncel.oturum_gorevleri(oturum.anahtar)
+                   if g.rol is GorevRolu.KOMISYON_UYESI and g.personel_kimligi in alan)
+        aday = next(a for a in hizmet.gorevli_adaylari(
+            vt, guncel, oturum.anahtar, GorevRolu.KOMISYON_UYESI, uye.personel_kimligi)
+            if a["uygun_mu"] and not a["alan_mi"])
+        return hizmet.kesin_plan_gorevli_degistir(
+            vt, plan_id, oturum.anahtar, uye.personel_kimligi, aday["kimlik"],
+            "Uydurma 2026/9", "Başka görevde")
+
+    sonuc = degistir()
+    assert sonuc.uygulandi, sonuc.mesaj()
+    plan, bilgi = hizmet.plan_yukle(vt, plan_id)
+    assert not [i for i in hizmet.plani_dogrula(vt, plan, bilgi["kisisel_sinirlar"])
+                if i.engel_mi]
+    ikinci = degistir()
+    assert not ikinci.uygulandi and "alan öğretmeni zorunludur" in ikinci.mesaj()

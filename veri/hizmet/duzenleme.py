@@ -349,8 +349,11 @@ def kesin_plan_gorevli_degistir(vt: Veritabani, plan_id: int, oturum_anahtari: s
     if not bilgi["kesin_mi"]:
         raise HizmetHatasi("Bu plan kesin değil; değişikliği plan ekranında yapıp kaydedin.")
     onceki = _engel_imzalari(vt, plan, bilgi["kisisel_sinirlar"])
+    # Gerekçe göreve de yazılır: iki alan öğretmeninden biri başka branştan
+    # biriyle değişince SP-02 gerekçe arar. Eski sürüm gerekçeyi yalnız değişiklik
+    # kaydına yazıyor, kullanıcı gerekçe girdiği hâlde değişiklik reddediliyordu.
     degisenler = _gorevi_degistir(plan, oturum_anahtari, eski_personel_id, yeni_personel_id,
-                                  "", es_oturuma_da)
+                                  gerekce, es_oturuma_da)
     sonuc = _yeni_engellere_bak(vt, plan, bilgi["kisisel_sinirlar"], onceki, lambda: None)
     if not sonuc.uygulandi:
         return sonuc
@@ -363,9 +366,10 @@ def kesin_plan_gorevli_degistir(vt: Veritabani, plan_id: int, oturum_anahtari: s
                 (plan_id, anahtar, eski.personel_kimligi)).fetchone()
             if not satir:
                 raise HizmetHatasi("Görevlendirme kaydı bulunamadı.")
-            b.execute("UPDATE gorevlendirme SET personel_id=?,ucretlendirilebilir_mi=? WHERE id=?",
+            b.execute("UPDATE gorevlendirme SET personel_id=?,ucretlendirilebilir_mi=?,gerekce=?"
+                      " WHERE id=?",
                       (yeni.personel_kimligi, int(not _yonetici_mi(b, yeni.personel_kimligi)),
-                       satir[0]))
+                       yeni.gerekce, satir[0]))
             b.execute(
                 "INSERT INTO gorevli_degisikligi(gorevlendirme_id,eski_personel_id,"
                 "yeni_personel_id,mudur_onay_no,gerekce,olusturuldu_at) VALUES(?,?,?,?,?,?)",

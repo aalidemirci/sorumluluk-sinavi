@@ -30,9 +30,9 @@ from __future__ import annotations
 
 from .ortak import (
     AktarimOzeti, AYAR_ZORUNLU, DONEM_TARIHLERI, HizmetHatasi, VARSAYILAN_SLOT_SAATLERI,
-    ayarlari_getir, ayarlari_kaydet, ogretim_yili, pencereleri_getir, salon_ekle, salon_sil,
-    salonlari_getir, tatil_ekle, tatil_listesi, tatil_sil, tatilleri_getir, varsayilan_pencere,
-    yedek_al,
+    ayarlari_getir, ayarlari_kaydet, ogretim_yili, pencereleri_getir, salon_durumu_degistir,
+    salon_ekle, salon_listesi, salon_sil, salonlari_getir, tatil_ekle, tatil_listesi,
+    tatil_sil, tatilleri_getir, varsayilan_pencere, yedek_al,
 )
 from .plan_kayitlari import etkin_planlar, kesin_plan, son_plani_getir
 from .personel import (
@@ -82,8 +82,9 @@ from .evrak_sorgulari import (
 __all__ = [
     "AktarimOzeti", "AYAR_ZORUNLU", "DONEM_TARIHLERI", "HizmetHatasi",
     "VARSAYILAN_SLOT_SAATLERI", "ayarlari_getir", "ayarlari_kaydet", "ogretim_yili",
-    "pencereleri_getir", "salon_ekle", "salon_sil", "salonlari_getir", "tatil_ekle",
-    "tatil_listesi", "tatil_sil", "tatilleri_getir", "varsayilan_pencere", "yedek_al",
+    "pencereleri_getir", "salon_durumu_degistir", "salon_ekle", "salon_listesi", "salon_sil",
+    "salonlari_getir", "tatil_ekle", "tatil_listesi", "tatil_sil", "tatilleri_getir",
+    "varsayilan_pencere", "yedek_al",
     "etkin_planlar", "kesin_plan", "son_plani_getir", "HAFTA_GUNLERI", "brans_havuzu_ekle",
     "brans_havuzu_listele", "musaitlik_ekle", "musaitlik_listesi", "musaitlik_sil",
     "musaitsizlikleri_getir", "personel_onayla", "personel_onizle", "personelleri_getir",

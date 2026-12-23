@@ -137,8 +137,11 @@ def salon_ekle(vt: Veritabani, ad: str, kapasite: int) -> int:
     with vt.baglan() as b:
         mevcut = b.execute("SELECT id FROM salon WHERE ad_anahtari=?", (esitle(ad),)).fetchone()
         if mevcut:
-            b.execute("UPDATE salon SET ad=?,kapasite=?,aktif_mi=1,silindi_mi=0 WHERE id=?",
-                      (ad, kapasite, mevcut[0]))
+            # Kapasite düzeltmek pasif salonu kendiliğinden plana sokmamalı;
+            # yalnız silinmiş salon yeniden eklenince etkinleşir.
+            b.execute("UPDATE salon SET ad=?,kapasite=?,"
+                      "aktif_mi=CASE WHEN silindi_mi=1 THEN 1 ELSE aktif_mi END,silindi_mi=0"
+                      " WHERE id=?", (ad, kapasite, mevcut[0]))
             kimlik = int(mevcut[0])
         else:
             kimlik = int(b.execute(
@@ -148,21 +151,57 @@ def salon_ekle(vt: Veritabani, ad: str, kapasite: int) -> int:
         return kimlik
 
 
+def salon_durumu_degistir(vt: Veritabani, salon_id: int, aktif_mi: bool) -> None:
+    """Salonu yeni planlardan çıkarır ya da geri alır.
+
+    Kesinleşmiş planda kullanılan salon silinemez (evrakla veritabanı
+    çelişir); tadilata giren ya da başka işe ayrılan salon böyle pasife
+    alınır, eski planlarda adı kalır.
+    """
+    with vt.baglan() as b:
+        if not b.execute("SELECT 1 FROM v_salon WHERE id=?", (salon_id,)).fetchone():
+            raise HizmetHatasi("Salon bulunamadı.")
+        b.execute("UPDATE salon SET aktif_mi=? WHERE id=?", (int(aktif_mi), salon_id))
+        vt.denetim_yaz(b, "salon", salon_id, "etkinlestirildi" if aktif_mi else "pasife_alindi")
+
+
 def salon_sil(vt: Veritabani, salon_id: int) -> None:
+    """Hiçbir geçerli planda kullanılmayan salonu listeden çıkarır.
+
+    Yerine yenisi kaydedilmiş taslaklar sayılmaz: o planlar bir daha açılamaz.
+    Eski sürüm onları da sayıyor, salon hiçbir planda görünmediği hâlde
+    silinemiyordu.
+    """
     with vt.baglan() as b:
         kullanim = b.execute(
-            "SELECT count(*) FROM v_oturum_salon WHERE salon_id=?", (salon_id,)).fetchone()[0]
+            "SELECT count(*) FROM v_oturum_salon os JOIN v_oturum o ON o.id=os.oturum_id"
+            " JOIN v_plan p ON p.id=o.plan_id WHERE os.salon_id=?", (salon_id,)).fetchone()[0]
         if kullanim:
             raise HizmetHatasi(
-                f"Bu salon {kullanim} oturumda kullanılıyor; önce planı temizleyin.")
+                f"Bu salon kayıtlı planlarda {kullanim} oturumda kullanılıyor; silinemez. "
+                "Yeni planlarda kullanılmaması için pasife alın.")
         b.execute("UPDATE salon SET silindi_mi=1 WHERE id=?", (salon_id,))
         vt.denetim_yaz(b, "salon", salon_id, "silindi")
 
 
-def salonlari_getir(vt: Veritabani) -> list[Salon]:
+def salonlari_getir(vt: Veritabani, yalniz_aktif: bool = True) -> list[Salon]:
+    """Planlamada kullanılacak salonlar.
+
+    `yalniz_aktif` kapatılınca pasif salonlar da gelir: kayıtlı planı
+    gösterirken ve doğrularken salonun adı ve kapasitesi bilinmelidir.
+    """
+    kosul = " WHERE aktif_mi=1" if yalniz_aktif else ""
     with vt.baglan() as b:
         return [Salon(r[0], r[1], r[2]) for r in b.execute(
-            "SELECT id,ad,kapasite FROM v_salon WHERE aktif_mi=1 ORDER BY kapasite DESC,id")]
+            f"SELECT id,ad,kapasite FROM v_salon{kosul} ORDER BY kapasite DESC,id")]
+
+
+def salon_listesi(vt: Veritabani) -> list[dict]:
+    """Salon ekranı için bütün salonlar; pasifler sonda."""
+    with vt.baglan() as b:
+        return [{"kimlik": r[0], "ad": r[1], "kapasite": r[2], "aktif_mi": bool(r[3])}
+                for r in b.execute("SELECT id,ad,kapasite,aktif_mi FROM v_salon"
+                                   " ORDER BY aktif_mi DESC,kapasite DESC,id")]
 
 
 # =========================================================== personel aktarımı

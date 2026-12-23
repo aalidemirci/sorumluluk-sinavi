@@ -95,7 +95,7 @@ def plan_baglami(vt: Veritabani, pencere_kodu: str,
     return PlanBaglami(
         pencere=pencere_araligi(vt, pencere_kodu, tur),
         personel={p.kimlik: p for p in personelleri_getir(vt, yalniz_aktif=False)},
-        salonlar={s.kimlik: s for s in salonlari_getir(vt)},
+        salonlar={s.kimlik: s for s in salonlari_getir(vt, yalniz_aktif=False)},
         ogrenci_adlari=ogrenci_etiketleri(vt),
         iki_asamali_dersler=iki_asamali,
         ogretim_yili=ayar.get("ogretim_yili", ""),
