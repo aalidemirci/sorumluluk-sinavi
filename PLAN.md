@@ -5,13 +5,20 @@ bağlı zorunluluklar. Yapılıp bitenler buradan silinir, CHANGELOG.md'ye
 geçer. Kapsam dışı olduğuna karar verilmiş şeyler en altta durur ki
 tekrar tekrar tartışılmasın.
 
-Son gözden geçirme: 04.10.2026 (0.8.5 yayımı: günlüğe ad girmiyor, kurulum
-günlük bırakıyor). Bu dosyadaki açık işlerin kodla yapılabilen kısmı bitti;
-kalanlar kullanıcının gözle turu, okul makinesi ya da ağı, gerçek Pardus
-kurulumu ya da takvim bekliyor.
+Son gözden geçirme: 24.12.2026 (0.9.0 hazırlığı: genel denetimde bulunan
+hatalar düzeltildi). Bu dosyadaki açık işlerin kodla yapılabilen kısmı bitti;
+kalanlar yayım, kullanıcının gözle turu, okul makinesi ya da ağı, gerçek
+Pardus kurulumu ya da takvim bekliyor.
 
 ## Şimdi
 
+- [ ] **0.9.0'ı yayımla.** Sürüm numarası ve notlar hazır (24.12.2026).
+      Kalan: Windows paketlerinin derlenmesi, etiket ve yayım, ardından
+      indirme alanı ile site (KURULUM.md → "Sürüm yükseltmek" ve "Yayımdan
+      sonra"). Yayım başka güne kalırsa CHANGELOG'daki tarih de değişir.
+      Düzeltmeler Windows'ta yalnız testlerle denendi; yayımdan önce gerçek
+      veritabanının kopyasında bir tur atılması iyi olur: salon kapasitesi,
+      "Pasife al" düğmesi ve öğretmen raporu önizlemesi.
 - [ ] **Qt arayüzünü gerçek kullanımda dene.** Arayüz 0.8.0'da baştan
       yazıldı (karar 0016). 04.10.2026: bütün sayfalar Full HD %125, %150 ve
       1366×768'de incelendi. Aynı gün bu makinedeki gerçek veritabanının
