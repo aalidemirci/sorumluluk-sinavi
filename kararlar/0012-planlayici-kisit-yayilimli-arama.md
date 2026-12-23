@@ -47,3 +47,21 @@ elemek. Denemelerde sınır gerçek gereğin çok altında kaldı, kazanç getir
 - Aynı girdi her makinede aynı planı üretir (60 saniyelik güvenlik sınırına
   takılan aşırı durumlar dışında).
 - Sığmayan gün sayılarını denemek yavaş makinede birkaç saniye sürebilir.
+
+## Ek — 23.12.2026: slot kapasitesi salonları da kapsar
+
+Karar değişmedi; "slot kapasitesi" denetiminin içi genişledi. Önceden yalnız
+salon **sayısına** ve branş başına öğretmen sayısına bakılıyordu. Rastgele
+üretilen küçük okullarda bu, öğrencisini almayan salona yazılan sınav ve
+"öğretmen bulunamadı" ile düşen plan verdi. Artık:
+
+- En küçük salona sığmayan bir sınav varsa o saatteki sınavların salon
+  dağıtımı gerçekten kurulur; kurulamıyorsa yer kapalıdır. Sonuç (öğrenci,
+  salon, süre) biçimine göre saklanır, yoksa üretim 4–5 kat yavaşlıyordu.
+- Ortak öğretmeni olan branşlar (birleşik ders) birlikte sayılır.
+- Komisyon kurulurken aynı saatte görevlisi henüz atanmamış sınavın muhtaç
+  olduğu alan öğretmeni alınmaz (OKY md.58/2-a).
+
+Elenen seçenek: salon aşımını doğrulayıcıda engel yapmak. Mevzuat salon
+kapasitesi koymaz ve kayıtlı taslaklar kesinleştirilemez olurdu; SP-03 uyarısı
+yeterli.

@@ -1,4 +1,4 @@
-"""Alan modelleri. Bu modül veritabanı ve Tkinter bilmez."""
+"""Alan modelleri. Bu modül veritabanı ve arayüz bilmez."""
 
 from __future__ import annotations
 
