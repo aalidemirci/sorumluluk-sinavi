@@ -5,21 +5,17 @@ bağlı zorunluluklar. Yapılıp bitenler buradan silinir, CHANGELOG.md'ye
 geçer. Kapsam dışı olduğuna karar verilmiş şeyler en altta durur ki
 tekrar tekrar tartışılmasın.
 
-Son gözden geçirme: 24.12.2026 (0.9.0 hazırlığı: genel denetimde bulunan
+Son gözden geçirme: 24.12.2026 (0.9.0 yayımı: genel denetimde bulunan
 hatalar düzeltildi). Bu dosyadaki açık işlerin kodla yapılabilen kısmı bitti;
-kalanlar yayım, kullanıcının gözle turu, okul makinesi ya da ağı, gerçek
+kalanlar kullanıcının gözle turu, okul makinesi ya da ağı, gerçek
 Pardus kurulumu ya da takvim bekliyor.
 
 ## Şimdi
 
-- [ ] **0.9.0'ı yayımla.** Sürüm numarası ve notlar hazır (24.12.2026).
-      Windows paketleri artık GitHub'da derleniyor (`windows-paketi.yml`).
-      Kalan: etiket, paketlerle birlikte yayım, ardından indirme alanı ile
-      site (KURULUM.md → "Sürüm yükseltmek" ve "Yayımdan
-      sonra"). Yayım başka güne kalırsa CHANGELOG'daki tarih de değişir.
-      Düzeltmeler Windows'ta yalnız testlerle denendi; yayımdan önce gerçek
-      veritabanının kopyasında bir tur atılması iyi olur: salon kapasitesi,
-      "Pasife al" düğmesi ve öğretmen raporu önizlemesi.
+- [ ] **0.9.0'ı gerçek veriyle dene.** 24.12.2026'da yayımlandı, indirme
+      alanına yüklendi. Düzeltmeler yalnız testlerle ve temiz Windows'ta
+      açılışla denendi; gerçek veritabanının kopyasında bir tur atılmalı:
+      salon kapasitesi, "Pasife al" düğmesi ve öğretmen raporu önizlemesi.
 - [ ] **Qt arayüzünü gerçek kullanımda dene.** Arayüz 0.8.0'da baştan
       yazıldı (karar 0016). 04.10.2026: bütün sayfalar Full HD %125, %150 ve
       1366×768'de incelendi. Aynı gün bu makinedeki gerçek veritabanının
@@ -58,7 +54,7 @@ Pardus kurulumu ya da takvim bekliyor.
       açıldı; günlükte "kurulu 0.8.3, yayımlanan 0.8.4" (0.8.5 yayımında 0.8.4
       paketiyle de aynı sonuç).
 - [ ] **Okuldaki makineleri güncelle.** Yordam KURULUM.md → "Kurulu
-      makineleri güncelleme" başlığında. 04.10.2026: yayımlanan sürüm 0.8.5;
+      makineleri güncelleme" başlığında. 24.12.2026: yayımlanan sürüm 0.9.0;
       okul makineleri bekliyor. 0.6.x ya da daha eskisinden gelen makinede
       veritabanı ilk açılışta şema 9'a geçer (öncesinde yedek alınır); 0.5.x
       ya da daha eskisinden gelen makinede geçişten sonra tatil günleri
