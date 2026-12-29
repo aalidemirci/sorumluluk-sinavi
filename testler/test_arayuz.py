@@ -949,3 +949,45 @@ def test_personel_onizlemesi_yeniden_etkinlesecegi_gosterir(uygulama, tmp_path) 
     assert "Uydurma Fizikçi" in sayfa.uyari_seridi.metin.text()
     sayfa.onizlemeyi_kapat()
     assert sayfa.uyari_seridi.isHidden()
+
+
+def test_ihlal_tablosu_ipucu_dayanak_metnini_gosterir(uygulama) -> None:
+    """Kural denetimi tablosunda fare ipucu (ToolTipRole) hata vermeden
+    ihlal açıklamasını ve mevzuat dayanağını döndürmelidir."""
+    from PySide6.QtCore import Qt
+    from cekirdek.kurallar import ihlal
+
+    sayfa = plan_sayfasi(uygulama)
+    ornek = ihlal("SP-05", "o1", "Hafta sonu gerekçesi eksik.")
+    sayfa.ihlal_tablosu.yukle([ornek])
+    indeks = sayfa.ihlal_tablosu.model.index(0, 1)
+    ipucu = sayfa.ihlal_tablosu.model.data(indeks, Qt.ItemDataRole.ToolTipRole)
+    assert "Hafta sonu gerekçesi eksik." in ipucu
+    assert ornek.dayanak_metni in ipucu
+
+
+def test_gunluk_dondurmeli_isleyiciyle_kurulur(tmp_path) -> None:
+    """uygulama.log sınırsız büyümemesi için RotatingFileHandler ile kurulur."""
+    import logging
+    from logging.handlers import RotatingFileHandler
+    from arayuz.uygulama import GUNLUK_AZAMI_BAYT, GUNLUK_YEDEK_SAYISI, _gunlugu_kur
+
+    kok = logging.getLogger()
+    eskiler = list(kok.handlers)
+    for isleyici in eskiler:
+        kok.removeHandler(isleyici)
+    try:
+        _gunlugu_kur(tmp_path)
+        assert len(kok.handlers) == 1
+        yeni = kok.handlers[0]
+        assert isinstance(yeni, RotatingFileHandler)
+        assert yeni.maxBytes == GUNLUK_AZAMI_BAYT
+        assert yeni.backupCount == GUNLUK_YEDEK_SAYISI
+        # İkinci çağrı yinelenen işleyici eklemez.
+        _gunlugu_kur(tmp_path)
+        assert len(kok.handlers) == 1
+        yeni.close()
+        kok.removeHandler(yeni)
+    finally:
+        for isleyici in eskiler:
+            kok.addHandler(isleyici)

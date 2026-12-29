@@ -15,6 +15,16 @@ class Ciddiyet(str, Enum):
     BILGI = "BILGI"
 
 
+class IhlalKonusu(str, Enum):
+    """İhlalin hangi kaynağı ilgilendirdiği; sürükle-bırak engellerini
+    iletideki metne bakmadan gruplamak için kullanılır."""
+
+    OGRENCI = "ogrenci"
+    OGRETMEN = "ogretmen"
+    SALON = "salon"
+    DIGER = "diger"
+
+
 class GorevRolu(str, Enum):
     KOMISYON_UYESI = "komisyon_uyesi"
     GOZCU = "gozcu"
@@ -58,6 +68,7 @@ class Ihlal:
     etkilenen_kayit: str
     ciddiyet: Ciddiyet
     aciklama: str
+    konu: IhlalKonusu = IhlalKonusu.DIGER
 
     @property
     def engel_mi(self) -> bool:

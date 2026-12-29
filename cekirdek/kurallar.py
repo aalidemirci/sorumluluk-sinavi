@@ -20,7 +20,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Iterable
 
 from .modeller import (
-    Ciddiyet, GorevRolu, IkiAsamaliSayim, Ihlal, Musaitsizlik, Oturum,
+    Ciddiyet, GorevRolu, IkiAsamaliSayim, Ihlal, IhlalKonusu, Musaitsizlik, Oturum,
     OturumTuru, Personel, Plan, Salon,
 )
 from .metin import esitle, siralama_anahtari
@@ -196,11 +196,12 @@ KURALLAR: dict[str, KuralTanimi] = {t.kimlik: t for t in (
 )}
 
 
-def ihlal(kimlik: str, kayit: str, aciklama: str = "", ciddiyet: Ciddiyet | None = None) -> Ihlal:
+def ihlal(kimlik: str, kayit: str, aciklama: str = "", ciddiyet: Ciddiyet | None = None,
+          konu: IhlalKonusu = IhlalKonusu.DIGER) -> Ihlal:
     """Tanımlı bir kuraldan ihlal üretir; dayanak metni tanımdan gelir."""
     tanim = KURALLAR[kimlik]
     return Ihlal(tanim.kimlik, tanim.dayanak, kayit,
-                 ciddiyet or tanim.ciddiyet, aciklama or tanim.aciklama)
+                 ciddiyet or tanim.ciddiyet, aciklama or tanim.aciklama, konu)
 
 
 # =========================================================== yardımcı hesap
@@ -430,7 +431,8 @@ def _sp09_musaitlik(plan: Plan, baglam: DogrulamaBaglami) -> list[Ihlal]:
                 "SP-09", f"{oturum.anahtar}:{gorev.personel_kimligi}",
                 f"{kisi.ad if kisi else gorev.personel_kimligi} "
                 f"{oturum.tarih.strftime('%d.%m.%Y')} {oturum.saat.strftime('%H:%M')} saatinde "
-                f"müsait değil olarak işaretli ama {oturum.ders_adi} sınavında görevli."))
+                f"müsait değil olarak işaretli ama {oturum.ders_adi} sınavında görevli.",
+                konu=IhlalKonusu.OGRETMEN))
     return ihlaller
 
 
@@ -493,7 +495,7 @@ def _sp11_gunluk_yuk(plan: Plan, baglam: DogrulamaBaglami) -> list[Ihlal]:
             "SP-11", f"{ogrenci}:{gun.isoformat()}",
             f"{baglam.ogrenci_etiketi(ogrenci)} — {gun.strftime('%d.%m.%Y')} — "
             f"{adet} sınav ({neden}): " + "; ".join(gunluk_dersler[(ogrenci, gun)]),
-            ciddiyet))
+            ciddiyet, konu=IhlalKonusu.OGRENCI))
     return ihlaller
 
 
@@ -546,7 +548,7 @@ def _ogrenci_slot_cakismasi(plan: Plan, baglam: DogrulamaBaglami) -> list[Ihlal]
               f"{baglam.ogrenci_etiketi(ogrenci)} — {gun.strftime('%d.%m.%Y')} "
               f"{saat.strftime('%H:%M')} saatinde aynı anda iki sınavda: "
               + ", ".join(sorted(o.ders_adi for o in oturumlar)),
-              Ciddiyet.ENGEL)
+              Ciddiyet.ENGEL, konu=IhlalKonusu.OGRENCI)
         for (ogrenci, gun, saat), oturumlar in sorted(yerlesim.items(), key=lambda x: str(x[0]))
         if len(oturumlar) > 1
     ]
@@ -557,7 +559,7 @@ def _ogrenci_slot_cakismasi(plan: Plan, baglam: DogrulamaBaglami) -> list[Ihlal]
                 f"{baglam.ogrenci_etiketi(ogrenci)} — {gun.strftime('%d.%m.%Y')} "
                 f"{saat.strftime('%H:%M')} saatinde aynı anda iki sınavda: "
                 + _surerken_metni(baslayanlar, surenler),
-                Ciddiyet.ENGEL))
+                Ciddiyet.ENGEL, konu=IhlalKonusu.OGRENCI))
     return ihlaller
 
 
@@ -661,7 +663,8 @@ def _sp02_sp03_gorevlendirme(plan: Plan, baglam: DogrulamaBaglami) -> list[Ihlal
                 sebep = "Müdüre" if kisi.mudur_mu else "Rehber öğretmene"
                 ihlaller.append(ihlal(
                     "SP-02", f"{oturum.anahtar}:{gorev.personel_kimligi}",
-                    f"{sebep} sınav görevi verilemez: {kisi.ad} — {oturum.ders_adi}."))
+                    f"{sebep} sınav görevi verilemez: {kisi.ad} — {oturum.ders_adi}.",
+                    konu=IhlalKonusu.OGRETMEN))
     return ihlaller
 
 
@@ -683,7 +686,8 @@ def _personel_slot_cakismasi(plan: Plan, baglam: DogrulamaBaglami) -> list[Ihlal
                 "SP-02", f"{kimlik}:{gun.isoformat()}:{saat}",
                 f"{kisi.ad if kisi else kimlik} — {gun.strftime('%d.%m.%Y')} "
                 f"{saat.strftime('%H:%M')} saatinde aynı anda iki sınavda görevli: "
-                + ", ".join(sorted(dersler))))
+                + ", ".join(sorted(dersler)),
+                konu=IhlalKonusu.OGRETMEN))
     for kimlik in sorted(kisi_oturumlari):
         kisi = baglam.personel.get(kimlik)
         for gun, saat, baslayanlar, surenler in _surerken_baslayanlar(
@@ -692,7 +696,8 @@ def _personel_slot_cakismasi(plan: Plan, baglam: DogrulamaBaglami) -> list[Ihlal
                 "SP-02", f"{kimlik}:{gun.isoformat()}:{saat}:suren",
                 f"{kisi.ad if kisi else kimlik} — {gun.strftime('%d.%m.%Y')} "
                 f"{saat.strftime('%H:%M')} saatinde aynı anda iki sınavda görevli: "
-                + _surerken_metni(baslayanlar, surenler)))
+                + _surerken_metni(baslayanlar, surenler),
+                konu=IhlalKonusu.OGRETMEN))
     return ihlaller
 
 
@@ -713,7 +718,7 @@ def _salon_cakismasi(plan: Plan, salonlar: dict[int, Salon]) -> list[Ihlal]:
                 f"{salon.ad if salon else salon_id} salonu {gun.strftime('%d.%m.%Y')} "
                 f"{saat.strftime('%H:%M')} saatinde iki sınava birden ayrılmış: "
                 + ", ".join(sorted(dersler)),
-                Ciddiyet.ENGEL))
+                Ciddiyet.ENGEL, konu=IhlalKonusu.SALON))
     for salon_id in sorted(salon_oturumlari):
         salon = salonlar.get(salon_id)
         for gun, saat, baslayanlar, surenler in _surerken_baslayanlar(
@@ -723,7 +728,7 @@ def _salon_cakismasi(plan: Plan, salonlar: dict[int, Salon]) -> list[Ihlal]:
                 f"{salon.ad if salon else salon_id} salonu {gun.strftime('%d.%m.%Y')} "
                 f"{saat.strftime('%H:%M')} saatinde iki sınava birden ayrılmış: "
                 + _surerken_metni(baslayanlar, surenler),
-                Ciddiyet.ENGEL))
+                Ciddiyet.ENGEL, konu=IhlalKonusu.SALON))
     return ihlaller
 
 

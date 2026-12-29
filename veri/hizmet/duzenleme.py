@@ -52,16 +52,8 @@ class TasimaSonucu:
 
 
 def _engel_turu(ihlal: Ihlal) -> str:
-    """İhlali kullanıcıya ayrı ayrı gösterebilmek için sınıflandırır."""
-    metin = ihlal.aciklama
-    if (ihlal.kural_kimligi == "SP-09" or "aynı anda iki sınavda görevli" in metin
-            or "sınav görevi verilemez" in metin):
-        return "ogretmen"
-    if "salonu" in metin and "ayrılmış" in metin:
-        return "salon"
-    if "aynı anda iki sınavda" in metin or ihlal.kural_kimligi == "SP-11":
-        return "ogrenci"
-    return "diger"
+    """İhlali kullanıcıya ayrı ayrı gösterebilmek için konusundan sınıflandırır."""
+    return ihlal.konu.value
 
 
 def _yeni_engellere_bak(vt: Veritabani, plan: Plan, kisisel_sinirlar: dict[str, int] | None,

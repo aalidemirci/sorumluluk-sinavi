@@ -167,7 +167,7 @@ class PlanSayfasi(Sayfa):
         self.ihlal_tablosu = Tablo(
             [Sutun("Kural", lambda i: i.kural_kimligi, 64),
              Sutun("Açıklama", lambda i: i.aciklama, uzat=True,
-                   ipucu=lambda i: f"{i.aciklama}\n\nDayanak: {i.dayanak}")],
+                   ipucu=lambda i: f"{i.aciklama}\n\nDayanak: {i.dayanak_metni}")],
             anahtar=lambda i: (i.kural_kimligi, i.etkilenen_kayit, i.aciklama),
             zemin=lambda i: CIDDIYET_ZEMINI.get(i.ciddiyet.value),
             bos_metin="Engel ya da uyarı yok.")

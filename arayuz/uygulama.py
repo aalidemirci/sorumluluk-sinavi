@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import importlib
 import logging
+from logging.handlers import RotatingFileHandler
 import os
 import traceback
 from pathlib import Path
@@ -118,6 +119,25 @@ def beklenmeyen_hata_kancasi(
     return kanca
 
 
+# Günlük dosyasının sınırsız büyümesini önleyen sınır: 1 MiB × 3 yedek.
+GUNLUK_AZAMI_BAYT = 1024 * 1024
+GUNLUK_YEDEK_SAYISI = 3
+
+
+def _gunlugu_kur(klasor: Path) -> None:
+    """Kök günlükçüyü döndürmeli dosya işleyicisiyle bir kez yapılandırır."""
+    kok = logging.getLogger()
+    if kok.handlers:
+        return
+    isleyici = RotatingFileHandler(
+        klasor / "uygulama.log", maxBytes=GUNLUK_AZAMI_BAYT,
+        backupCount=GUNLUK_YEDEK_SAYISI, encoding="utf-8",
+    )
+    isleyici.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    kok.setLevel(logging.INFO)
+    kok.addHandler(isleyici)
+
+
 def acilis_denetimi_acik_mi(ayarlar: QSettings) -> bool:
     """Ortam değişkeni kullanıcı tercihinden önce gelir."""
     if kurum_denetimi_kapatmis_mi():
@@ -136,9 +156,7 @@ class Uygulama(QMainWindow):
 
         klasor = veri_klasoru()
         klasor.mkdir(parents=True, exist_ok=True)
-        logging.basicConfig(
-            filename=klasor / "uygulama.log", level=logging.INFO, encoding="utf-8",
-            format="%(asctime)s %(levelname)s %(message)s")
+        _gunlugu_kur(klasor)
         self.vt = Veritabani(klasor / "sorumluluk.db")
         self.vt.gocleri_uygula()
         # Arayüz tercihleri (pencere boyutu, son klasör, ertelenen sürüm)
