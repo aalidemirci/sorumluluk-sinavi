@@ -31,6 +31,13 @@ derlenir.
 ## [Yayımlanmamış]
 
 ### Düzeltildi
+- Plan ekranındaki kural denetimi tablosunda fareyle bir satırın üzerine
+  gelince hata oluşuyor, açıklama ve mevzuat dayanağı görünmüyordu.
+- Günlük dosyası (`uygulama.log`) sınırsız büyüyordu; artık 1 MiB'ta yenisine
+  geçilir ve son üç eski dosya saklanır.
+- Sürükle-bırakta engelin öğrenci, öğretmen ya da salon çakışması olduğu uyarı
+  cümlesindeki sözcüklerden çıkarılıyordu; artık kuralın kendisi bildirir.
+  Ekranda görünen değişmez.
 - e-Okul sorumluluk raporunda sütunlar sabit konumdan okunuyor, başlıklar
   denetlenmiyordu: sütun düzeni değişmiş bir dosyada başka bir alan öğrenci adı
   diye alınabilirdi. Artık beklenen başlık yerinde değilse içe aktarma başlığın

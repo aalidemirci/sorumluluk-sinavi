@@ -570,3 +570,15 @@ def test_her_kural_ya_denetlenir_ya_bilgidir() -> None:
 
     acikta = sorted(set(KURALLAR) - ureten - uygulanan - bilgi)
     assert not acikta, f"Bu kurallar hiçbir şey denetlemiyor: {acikta}"
+
+
+def test_engel_turu_aciklama_metnine_degil_ihlal_konusuna_bakar() -> None:
+    """İleti metni değişse de sürükle-bırak engel gruplaması kırılmaz."""
+    from cekirdek.kurallar import ihlal
+    from cekirdek.modeller import IhlalKonusu
+    from veri.hizmet.duzenleme import _engel_turu
+
+    assert _engel_turu(ihlal("SP-02", "k", "Serbest metin", konu=IhlalKonusu.OGRETMEN)) == "ogretmen"
+    assert _engel_turu(ihlal("SP-03", "s", "Serbest metin", konu=IhlalKonusu.SALON)) == "salon"
+    assert _engel_turu(ihlal("SP-11", "o", "Serbest metin", konu=IhlalKonusu.OGRENCI)) == "ogrenci"
+    assert _engel_turu(ihlal("SP-01", "d", "Serbest metin")) == "diger"
