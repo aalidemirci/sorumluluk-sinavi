@@ -66,6 +66,19 @@ def sorumluluk_onizle(vt: Veritabani, yol: Path) -> AktarimOzeti:
             ozet.satirlar.append((kayit.okul_no, kayit.ad_soyad, kayit.sube,
                                   kayit.sinif_duzeyi, kayit.ders_adi, eylem))
         ozet.cikan = sum(1 for a in mevcut if a not in gelen)
+        if rapor.atlanan_satirlar:
+            # Yalnız satır sırası yazılır, hücre içeriği değil.
+            ilkler = ", ".join(str(s) for s in rapor.atlanan_satirlar[:10])
+            devami = " …" if len(rapor.atlanan_satirlar) > 10 else ""
+            ozet.uyarilar.append(
+                f"Dosyada {len(rapor.atlanan_satirlar)} satır, numara, ad, sınıf ya da ders "
+                f"bilgisi eksik olduğu için alınmadı (satır {ilkler}{devami}). Onaylamadan "
+                "önce bu satırlara dosyada bakın; öğrenci satırıysa sınavı plana girmez.")
+        if rapor.dogrulanamayan_basliklar:
+            ozet.uyarilar.append(
+                "Raporda şu sütunların başlığı boş, yeri doğrulanamadı: "
+                + ", ".join(rapor.dogrulanamayan_basliklar)
+                + ". Onaylamadan önce listedeki bilgilerin doğru sütunda olduğuna bakın.")
         if rapor.okunmayan_basliklar:
             # SG-05: nakil/geçiş kaynağının raporda bir sütunu olup olmadığı
             # gerçek bir dosyada henüz görülmedi; görülene kadar kullanıcıya

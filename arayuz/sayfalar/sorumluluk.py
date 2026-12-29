@@ -42,7 +42,8 @@ class SorumlulukSayfasi(Sayfa):
         self.durum = QHBoxLayout()
         self.durum.setSpacing(6)
         ust.ekle(self.durum)
-        # SG-05: raporda programın okumadığı sütunlar varsa yalnız başlık adları.
+        # Atlanan satırlar, başlığı boş sütunlar ve (SG-05) okunmayan sütunlar;
+        # yalnız satır sırası ve başlık adı yazılır, hücre içeriği yazılmaz.
         self.uyari_seridi = Serit("", "uyari")
         self.uyari_seridi.hide()
         ust.ekle(self.uyari_seridi)

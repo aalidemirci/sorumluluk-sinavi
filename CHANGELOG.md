@@ -30,6 +30,22 @@ derlenir.
 
 ## [Yayımlanmamış]
 
+### Düzeltildi
+- e-Okul sorumluluk raporunda sütunlar sabit konumdan okunuyor, başlıklar
+  denetlenmiyordu: sütun düzeni değişmiş bir dosyada başka bir alan öğrenci adı
+  diye alınabilirdi. Artık beklenen başlık yerinde değilse içe aktarma başlığın
+  adını yazarak durur; başlığı yalnız boş olan sütun için önizleme uyarır.
+- Numara, ad, sınıf ya da ders bilgisi eksik satırlar sessizce atlanıyordu.
+  Önizleme artık kaç satırın alınmadığını ve dosyadaki sırasını yazar.
+- Adı boş gelen öğrenciye önceki öğrencinin adı yazılabiliyordu; bu satır artık
+  alınmaz ve bildirilir.
+- Yardım ekranında dinleme ve konuşma becerilerinin dayanağı ÖDY md.5/1-ı olarak
+  düzeltildi (md.5/1-ğ yazıyordu), ÖDY'nin 14.11.2026 değişikliği eklendi,
+  denetim izinin tuttuğu bilgiler tam yazıldı.
+- KURULUM.md'deki "denemeyi ayrı bir klasörde yapmak" komutu PowerShell'de
+  etkisizdi ve hata da vermiyordu; deneme gerçek veride açılırdı. Komut
+  düzeltildi. BENIOKU, KURULUM ve PLAN'daki eskimiş bilgiler güncellendi.
+
 ## [0.9.0] — 24.12.2026
 
 Projenin genel denetiminde bulunan planlama, rapor aktarımı ve salon

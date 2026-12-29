@@ -31,6 +31,16 @@ SUT_SINIF = 8
 SUT_DERS = 9
 OKUNAN_SUTUNLAR = frozenset({SUT_OGRENCI_NO, SUT_AD_SOYAD, SUT_SINIF, SUT_DERS})
 
+# Okunan sütunların başlıkları: (kullanıcıya yazılan ad, kabul edilen yazımlar).
+# Küçük yazım farkı raporu reddettirmesin diye yakın biçimler de tanınır;
+# "Baba Adı" gibi başka bir alan tanınmaz. Desenler `esitle` çıktısına uygulanır.
+_SORUMLULUK_BASLIKLARI = {
+    SUT_OGRENCI_NO: ("Öğrenci No", re.compile(r"(öğrenci|okul)( okul)? ?(no|numarası)\.?")),
+    SUT_AD_SOYAD: ("Adı Soyadı", re.compile(r"(öğrenci(nin)? )?adı?( ve)? ?soyadı?")),
+    SUT_SINIF: ("Sınıfı", re.compile(r"sınıfı?( düzeyi| seviyesi)?")),
+    SUT_DERS: ("Dersi", re.compile(r"ders(i|in adı| adı)?")),
+}
+
 
 class RaporHatasi(ValueError):
     """Rapor okunamadığında kullanıcıya gösterilecek hata."""
@@ -135,6 +145,10 @@ class SorumlulukRaporu:
     # gösterir ki soru ilk gerçek aktarımda cevaplansın. Yalnız başlık adı
     # tutulur, hücre içeriği değil.
     okunmayan_basliklar: tuple[str, ...] = ()
+    # Başlığı boş olduğu için doğrulanamayan okunan sütunlar.
+    dogrulanamayan_basliklar: tuple[str, ...] = ()
+    # Bilgisi eksik olduğu için kayda dönüşmeyen satırların dosyadaki sırası.
+    atlanan_satirlar: tuple[int, ...] = ()
 
     @property
     def ogrenci_sayisi(self) -> int:
@@ -160,21 +174,65 @@ class SorumlulukRaporu:
         return max(self.ogrenci_yukleri().values(), default=0)
 
 
+def _baslik_satiri_mi(metinler: list[str]) -> bool:
+    """Başlık satırını sütunların yerinden bağımsız tanır.
+
+    Yalnız beklenen konuma bakılsaydı sütunları kaymış bir raporun başlığı
+    veri satırı sanılır, kayma fark edilmezdi. Kaymış satırda iki eşleşme
+    aranır ki tek bir hücresi başlığa benzeyen veri satırı başlık sayılmasın.
+    """
+    if any(desen.fullmatch(metinler[sutun])
+           for sutun, (_, desen) in _SORUMLULUK_BASLIKLARI.items() if sutun != SUT_AD_SOYAD):
+        return True
+    return sum(any(desen.fullmatch(metin) for metin in metinler)
+               for _, desen in _SORUMLULUK_BASLIKLARI.values()) >= 2
+
+
+def _basliklari_denetle(metinler: list[str], sira: int) -> list[str]:
+    """Okunan sütunların başlıklarını denetler; başlığı boş olanların adını verir.
+
+    Sütunlar sabit konumdan okunduğu için, o konumda başka bir başlık varsa ya
+    da beklenen başlık başka sütundaysa devam etmek yanlış alanı öğrenci adı
+    diye yazmak olur; okuma durur. Başlığı yalnız boş olan sütunda durulmaz:
+    dışa aktarma başlığı düşürmüş ama veri yerinde olabilir, kullanıcı uyarılır.
+    """
+    bulunamayan: list[str] = []
+    bos: list[str] = []
+    for sutun, (ad, desen) in _SORUMLULUK_BASLIKLARI.items():
+        if desen.fullmatch(metinler[sutun]):
+            continue
+        if metinler[sutun] or any(desen.fullmatch(metin) for metin in metinler):
+            bulunamayan.append(ad)
+        else:
+            bos.append(ad)
+    if bulunamayan:
+        raise RaporHatasi(
+            f"{sira}. satırda şu başlıklar beklenen sütunda bulunamadı: "
+            f"{', '.join(bulunamayan)}. Raporun sütun düzeni değişmiş ya da dosya "
+            "biçimlendirilmiş indirilmiş olabilir; yanlış okumamak için hiçbir kayıt "
+            "alınmadı. " + SADECE_VERI_IPUCU)
+    return bos
+
+
 def sorumluluk_raporu_coz(satirlar: list[list[object]], dosya_ozeti: str) -> SorumlulukRaporu:
     """OOK12001R010 satırlarından sorumluluk kayıtları üretir.
 
     Rapor şube başlıklarıyla bölünmüştür; öğrenci no ve ad yalnız ilk satırda
     yazılıp izleyen ders satırlarında boş bırakılır, bu yüzden son görülen
-    değerler taşınır.
+    değerler taşınır. Kayda dönüşmeyen satırlar sessizce geçilmez, sıraları
+    bildirilir: atlanan satır plana girmeyen bir öğrenci demektir.
     """
     kayitlar: list[SorumlulukKaydi] = []
     subeler: list[str] = []
     okunmayan: list[str] = []
+    dogrulanamayan: list[str] = []
+    atlanan: list[int] = []
+    baslik_goruldu = False
     etkin_sube = ""
     okul_no = ""
     ad_soyad = ""
 
-    for satir in satirlar:
+    for satir_no, satir in enumerate(satirlar, 1):
         hucreler = list(satir) + [None] * max(0, 10 - len(satir))
         basligi = sadelestir(hucreler[0])
         eslesme = SUBE_DESENI.search(basligi)
@@ -191,21 +249,33 @@ def sorumluluk_raporu_coz(satirlar: list[list[object]], dosya_ozeti: str) -> Sor
         ders_hucresi = sadelestir(hucreler[SUT_DERS])
 
         # Tablo başlığı satırları
-        if no_hucresi == "Öğrenci No" or sinif_hucresi == "Sınıfı" or ders_hucresi == "Dersi":
+        metinler = [esitle(sadelestir(hucre)) for hucre in hucreler]
+        if _baslik_satiri_mi(metinler):
+            baslik_goruldu = True
+            for ad in _basliklari_denetle(metinler, satir_no):
+                if ad not in dogrulanamayan:
+                    dogrulanamayan.append(ad)
             for sira, hucre in enumerate(hucreler):
                 baslik = sadelestir(hucre)
                 if baslik and sira not in OKUNAN_SUTUNLAR and baslik not in okunmayan:
                     okunmayan.append(baslik)
             continue
         if no_hucresi:
-            okul_no = _sayiyi_temizle(no_hucresi)
+            yeni_no = _sayiyi_temizle(no_hucresi)
+            if yeni_no != okul_no:
+                # Yeni öğrencinin adı boşsa önceki öğrencinin adı ona yazılmaz.
+                ad_soyad = ""
+            okul_no = yeni_no
         if ad_hucresi:
             ad_soyad = ad_hucresi
         if not (etkin_sube and okul_no and ad_soyad and sinif_hucresi and ders_hucresi):
+            if etkin_sube and (no_hucresi or sinif_hucresi or ders_hucresi):
+                atlanan.append(satir_no)
             continue
         try:
             duzey = int(float(sinif_hucresi))
         except ValueError:
+            atlanan.append(satir_no)
             continue
         kayitlar.append(SorumlulukKaydi(okul_no, ad_soyad, etkin_sube, duzey, ders_hucresi))
 
@@ -214,7 +284,10 @@ def sorumluluk_raporu_coz(satirlar: list[list[object]], dosya_ozeti: str) -> Sor
             "Dosyada sorumluluk kaydı bulunamadı. e-Okul'dan OOK12001R010 raporunu "
             "biçimlendirmeden dışa aktardığınızdan emin olun."
         )
-    return SorumlulukRaporu(tuple(kayitlar), dosya_ozeti, tuple(subeler), tuple(okunmayan))
+    if not baslik_goruldu:
+        dogrulanamayan = [ad for ad, _ in _SORUMLULUK_BASLIKLARI.values()]
+    return SorumlulukRaporu(tuple(kayitlar), dosya_ozeti, tuple(subeler), tuple(okunmayan),
+                            tuple(dogrulanamayan), tuple(atlanan))
 
 
 def sorumluluk_raporu_oku(yol: Path) -> SorumlulukRaporu:

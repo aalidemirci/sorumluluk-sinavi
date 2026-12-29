@@ -20,8 +20,9 @@ E_OKUL_INDIRME = (
         "• Açılan seçeneklerde SADECE VERİ (yalnızca veri / data only) seçeneğini işaretleyin. "
         "Biçimlendirilmiş çıktı seçilmemelidir.",
         "• İnen .xls ya da .xlsx dosyasını hiç açıp kaydetmeden programa yükleyin.",
-        "Dosya yanlış biçimde indirilmişse program sessizce yanlış okumaz; hangi başlığı "
-        "bulamadığını söyleyerek durur.",
+        "Dosyanın sütun düzeni beklenenden farklıysa program hangi başlığı bulamadığını "
+        "söyleyerek durur. Bilgisi eksik olduğu için alınmayan satırlar önizlemede uyarı "
+        "olarak yazılır; onaylamadan önce dosyada o satırlara bakın.",
     ],
 )
 
@@ -60,7 +61,7 @@ BOLUMLER = [
             "• OKY — Millî Eğitim Bakanlığı Ortaöğretim Kurumları Yönetmeliği "
             "(RG 07.09.2013/28758; son değişiklik RG 22.02.2025/32821).",
             "• ÖDY — Millî Eğitim Bakanlığı Ölçme ve Değerlendirme Yönetmeliği "
-            "(RG 09.09.2023/32304).",
+            "(RG 09.09.2023/32304; son değişiklik RG 14.11.2026/33430).",
             "• Karar — Millî Eğitim Bakanlığı Yönetici ve Öğretmenlerinin Ders ve Ek Ders "
             "Saatlerine İlişkin Karar (01.12.2006 tarihli ve 2006/11350 sayılı BKK).",
             "• Toplu Sözleşme — Hizmet kollarına yönelik 7. Dönem (2024–2025, RG "
@@ -171,7 +172,7 @@ BOLUMLER = [
             "değerlendirilir\" (7. ve 8. Dönem Toplu Sözleşme, eğitim hizmet kolu md.17). "
             "Hüküm \"sözlü\" der; yürürlükteki yönetmelikler sorumluluk sınavında sözlü aşama "
             "tanımlamaz, ikinci aşama dinleme ve konuşma becerilerini de ölçen uygulamalı "
-            "sınavdır (ÖDY md.5/1-ğ). Hükmün uygulama aşamasına uygulanması programın "
+            "sınavdır (ÖDY md.5/1-ı). Hükmün uygulama aşamasına uygulanması programın "
             "yorumudur. Türk dili ve edebiyatı için toplu sözleşmede böyle bir hüküm yoktur; "
             "oradaki sayım yalnız OKY md.58/2-e'deki ayrı komisyona dayanır. Ücret tahakkuku "
             "programın işi değildir.",
@@ -226,7 +227,7 @@ BOLUMLER = [
             "Takip eden hafta, olağan plandaki son sınavın haftasından sonraki "
             "pazartesi–pazar aralığıdır. Plan aynı usulle kurulur: komisyon, gözcü, iki "
             "aşamalı dersler ve günlük sınır aynen uygulanır. Görevler yıllık görev sayacına "
-            "bağlı olduğu dönemin sütununda girer. Gerekçe: kararlar/0010.",
+            "bağlı olduğu dönemin sütununda girer.",
         ],
     ),
     (
@@ -327,8 +328,9 @@ BOLUMLER = [
         "Veri, gizlilik ve yedekleme",
         [
             "Veritabanı yalnız bu bilgisayardadır. T.C. kimlik numarası okunmaz ve "
-            "saklanmaz. Denetim izi yalnız tablo adı, kayıt kimliği ve işlem türü tutar; "
-            "öğrenci adı veya numarası yazılmaz.",
+            "saklanmaz. Denetim izi tablo adını, kayıt kimliğini, işlem türünü, zamanını ve "
+            "kısa bir ayrıntıyı (ör. müdür onay numarası, branş adı) tutar; öğrenci adı veya "
+            "numarası yazılmaz.",
             "Okul web sayfasında yayımlanmak üzere üretilen iki çizelgede öğrencinin açık "
             "adı hiçbir seçenekte yazılmaz; öğrenci kendi satırını okul numarasından bulur. "
             "Sınav takviminde ise hiçbir kişi adı geçmez.",
