@@ -2,8 +2,7 @@
 
 ## Kurulum (Windows)
 
-`dist-kurulum/` klasöründeki `SorumlulukSinavi-Kurulum-<sürüm>.exe`
-dosyasını çalıştırın.
+İndirdiğiniz `SorumlulukSinavi-Kurulum-<sürüm>.exe` dosyasını çalıştırın.
 
 - Kurulum **kullanıcı başınadır**: yönetici hakkı istemez, Program Files'a
   yazmaz. Varsayılan yer `%LOCALAPPDATA%\SorumlulukSinavi\uygulama`.
@@ -25,10 +24,11 @@ iscc yapim/sorumluluk_sinavi.iss
 
 ## Kurulum (Pardus)
 
-`sorumluluk-sinavi_<sürüm>_amd64.deb` dosyasını indirin ve kurun:
+`sorumluluk-sinavi_<sürüm>_amd64.deb` dosyasını indirin ve kurun
+(komutlardaki `<sürüm>` yerine indirdiğiniz dosyanın sürüm numarasını yazın):
 
 ```bash
-sudo apt install ./sorumluluk-sinavi_0.5.0_amd64.deb
+sudo apt install ./sorumluluk-sinavi_<sürüm>_amd64.deb
 ```
 
 - Pardus 23 ve üzeri (Debian 12 tabanlı her dağıtım) desteklenir. Paket
@@ -51,7 +51,7 @@ sudo apt install ./sorumluluk-sinavi_0.5.0_amd64.deb
 dosyasını yanına koyup:
 
 ```bash
-sha256sum -c SHA256SUMS-0.5.0-pardus.txt
+sha256sum -c SHA256SUMS-<sürüm>-pardus.txt
 ```
 
 ## Kurulu makineleri güncelleme
@@ -67,10 +67,10 @@ hakkı gerekmez.
 Aşağıdaki iki komut **PowerShell** içindir; kurulum dosyasının bulunduğu
 klasörde çalıştırın.
 
-Soru sormadan kurulması için:
+Soru sormadan kurulması için (`<sürüm>` yerine dosyanın sürüm numarasını yazın):
 
 ```powershell
-.\SorumlulukSinavi-Kurulum-0.5.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+.\SorumlulukSinavi-Kurulum-<sürüm>.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 ```
 
 Kurulu sürümü doğrulamak için:
@@ -86,7 +86,7 @@ Bilinmesi gerekenler:
   hesabın verisi de ayrıdır.
 - **Sürüm numarası 0.4.0'dan itibaren güvenilirdir.** 0.3.0 numarasıyla iki
   farklı paket derlendi; o numarayı taşıyan bir kurulum gördüğünüzde hangi
-  içerik olduğunu ayırt etmeye uğraşmayın, üzerine 0.4.0 kurun. 0.4.0'dan
+  içerik olduğunu ayırt etmeye uğraşmayın, üzerine son sürümü kurun. 0.4.0'dan
   sonra sürüm exe'nin dosya özelliklerinde de yazılıdır.
 - **Hayalet kayıt.** Kurulum klasörü, kaldırma yapılmadan elle silinmişse
   Ayarlar → Uygulamalar listesinde kaldırılamayan bir kayıt kalır
@@ -128,7 +128,7 @@ setx SORUMLULUK_GUNCELLEME_DENETIMI 0
 
 Pardus'ta aynı satır (`SORUMLULUK_GUNCELLEME_DENETIMI=0`) `/etc/environment`
 dosyasına eklenir. Programın internete çıkan tek isteği budur; gerekçe
-[kararlar/0015](kararlar/0015-guncelleme-denetimi.md).
+[kararlar/0015](https://github.com/aalidemirci/sorumluluk-sinavi/blob/main/kararlar/0015-guncelleme-denetimi.md).
 
 ## Kurulumsuz deneme
 
@@ -140,12 +140,22 @@ altında kendiliğinden oluşur.
 
 ### Denemeyi ayrı bir klasörde yapmak
 
-Gerçek verinizi bozmadan denemek isterseniz, uygulamayı başlatmadan önce
-veri klasörünü değiştirin:
+Gerçek verinizi bozmadan denemek isterseniz açık programı kapatın ve
+**PowerShell** penceresinde önce veri klasörünü değiştirin:
 
-```bash
-set SORUMLULUK_VERI_KLASORU=C:\Users\%USERNAME%\Desktop\sorumluluk-deneme
+```powershell
+$env:SORUMLULUK_VERI_KLASORU = "$env:USERPROFILE\sorumluluk-deneme"
 ```
+
+Sonra programı **aynı pencereden** başlatın:
+
+```powershell
+& "$env:LOCALAPPDATA\SorumlulukSinavi\uygulama\SorumlulukSinavi.exe"
+```
+
+Ayar yalnız o pencerede geçerlidir: Başlat menüsünden ya da kısayoldan açılan
+program gerçek veriyi açar. Deneme klasörü boş başlar; öğretmen ve öğrenci
+listesi dolu geliyorsa gerçek veridesiniz demektir, programı kapatın.
 
 ## Kullanım sırası
 
@@ -335,7 +345,7 @@ Paket, GitHub Actions'ta `debian:12` kabında kendiliğinden üretilir
 kullanılır. Ubuntu ya da başka bir dağıtımda derlemeyin: **glibc ileriye
 uyumludur, geriye değil** — daha yeni bir tabanda derlenen ikili Pardus
 23'te açılmaz. Gerekçenin tamamı
-[kararlar/0009](kararlar/0009-pardus-paketi-pyinstaller-ile.md).
+[kararlar/0009](https://github.com/aalidemirci/sorumluluk-sinavi/blob/main/kararlar/0009-pardus-paketi-pyinstaller-ile.md).
 
 Docker kurulu bir makinede, depo kökünde:
 
@@ -374,7 +384,7 @@ commit → main'e itilir → Windows paketleri iş akışından indirilir →
 Yayımdaki dosya adları programın güncelleme denetiminin sözleşmesidir:
 etiket `vX.Y.Z`, kurulum dosyası `SorumlulukSinavi-Kurulum-X.Y.Z.exe`, üç
 paketi kapsayan özet `SHA256SUMS-X.Y.Z.txt`. Adlar değişirse kurulu programlar
-yeni sürümü bulur ama indiremez ([kararlar/0015](kararlar/0015-guncelleme-denetimi.md)).
+yeni sürümü bulur ama indiremez ([kararlar/0015](https://github.com/aalidemirci/sorumluluk-sinavi/blob/main/kararlar/0015-guncelleme-denetimi.md)).
 
 Sürüm numarası tek yerde durur: `cekirdek/surum.py` içindeki `SURUM`.
 Arayüzdeki hakkında penceresi, `pyproject.toml`, PyInstaller betiği (exe'nin

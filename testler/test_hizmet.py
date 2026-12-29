@@ -218,6 +218,23 @@ def test_onizleme_okunmayan_sutunu_bildirir(vt: Veritabani, tmp_path: Path) -> N
     assert hizmet.sorumluluk_onizle(vt, _sorumluluk_csv(tmp_path)).uyarilar == []
 
 
+def test_onizleme_atlanan_satiri_ve_bos_basligi_bildirir(vt: Veritabani, tmp_path: Path) -> None:
+    """Atlanan satır plana girmeyen öğrenci demektir; kişisel veri yazılmadan bildirilir."""
+    import csv
+    yol = tmp_path / "eksik.csv"
+    with yol.open("w", encoding="utf-8-sig", newline="") as akim:
+        csv.writer(akim).writerows([
+            ["Uydurma Anadolu Lisesi - 9. Sınıf / A Şubesi"] + [""] * 9,
+            ["", "Öğrenci No", "", "", "", "", "", "", "Sınıfı", "Dersi"],
+            ["", "101", "Uydurma Öğrenci Bir", "", "", "", "", "", "9", "MATEMATİK"],
+            ["", "102", "Uydurma Öğrenci İki", "", "", "", "", "", "9", ""],
+        ])
+    atlanan, basliksiz = hizmet.sorumluluk_onizle(vt, yol).uyarilar
+    assert "1 satır" in atlanan and "satır 4" in atlanan
+    assert "Uydurma" not in atlanan
+    assert "Adı Soyadı" in basliksiz
+
+
 # ================================================================ ders/branş
 
 def test_havuzda_olmayan_brans_eslenemez(vt: Veritabani, tmp_path: Path) -> None:

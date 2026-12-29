@@ -169,8 +169,8 @@ class Veritabani:
                     islem: str, ayrinti: str = "") -> None:
         """Zincirlenmiş özetle denetim kaydı ekler.
 
-        Kişisel veri yazılmaz; yalnız tablo adı, kayıt kimliği ve işlem türü
-        tutulur.
+        Tablo adı, kayıt kimliği, işlem türü ve zamanın yanında `ayrinti` da
+        kalıcıdır; oraya öğrenci adı, numarası gibi kişisel veri yazılmaz.
         """
         onceki = baglanti.execute("SELECT hash FROM denetim_izi ORDER BY id DESC LIMIT 1").fetchone()
         onceki_hash = onceki[0] if onceki else "0" * 64

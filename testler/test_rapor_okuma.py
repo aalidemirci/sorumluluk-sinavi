@@ -88,6 +88,75 @@ def test_bilinen_duzende_okunmayan_baslik_yoktur(tmp_path: Path) -> None:
     """Olumsuz senaryo: bilinen düzendeki raporda uyarı çıkmaz, hücre içeriği taranmaz."""
     rapor = sorumluluk_raporu_oku(ornek_sorumluluk_csv(tmp_path / "ornek.csv"))
     assert rapor.okunmayan_basliklar == ()
+    assert rapor.dogrulanamayan_basliklar == ()
+    assert rapor.atlanan_satirlar == ()
+
+
+SUBE_SATIRI = ["Uydurma Lisesi - 9. Sınıf / A Şubesi"]
+BASLIK_SATIRI = ["", "Öğrenci No", "Adı Soyadı", "", "", "", "", "", "Sınıfı", "Dersi"]
+
+
+def _ders_satiri(no: str, ad: str, sinif: str, ders: str) -> list[object]:
+    return ["", no, ad, "", "", "", "", "", sinif, ders]
+
+
+def test_okunan_sutunda_baska_baslik_varsa_okuma_durur() -> None:
+    """Ad sütununa "Baba Adı" gelirse baba adı öğrenci adı diye yazılmamalı."""
+    baslik = ["", "Öğrenci No", "Baba Adı", "", "", "", "", "", "Sınıfı", "Dersi"]
+    with pytest.raises(RaporHatasi, match="2. satırda.*: Adı Soyadı\\."):
+        sorumluluk_raporu_coz(
+            [SUBE_SATIRI, baslik, _ders_satiri("101", "Uydurma Baba", "9", "MATEMATİK")], "ozet")
+
+
+def test_sutunlari_kaymis_rapor_eksik_basliklari_yazarak_durur() -> None:
+    satirlar = [SUBE_SATIRI, ["", "", "Öğrenci No", "Adı Soyadı", "Sınıfı", "Dersi"],
+                ["", "", "101", "Uydurma Öğrenci", "9", "MATEMATİK"]]
+    with pytest.raises(RaporHatasi, match="Öğrenci No, Adı Soyadı, Sınıfı, Dersi"):
+        sorumluluk_raporu_coz(satirlar, "ozet")
+
+
+def test_baslik_yaziminda_kucuk_fark_raporu_reddettirmez() -> None:
+    baslik = ["", "OKUL NO", "ÖĞRENCİNİN ADI SOYADI", "", "", "", "", "", "SINIF", "Ders Adı"]
+    rapor = sorumluluk_raporu_coz(
+        [SUBE_SATIRI, baslik, _ders_satiri("101", "Uydurma Öğrenci", "9", "MATEMATİK")], "ozet")
+    assert len(rapor.kayitlar) == 1
+    assert rapor.dogrulanamayan_basliklar == ()
+
+
+def test_basligi_bos_sutun_okumayi_durdurmaz_ama_bildirilir() -> None:
+    veri = _ders_satiri("101", "Uydurma Öğrenci", "9", "MATEMATİK")
+    baslik = ["", "Öğrenci No", "", "", "", "", "", "", "Sınıfı", "Dersi"]
+    rapor = sorumluluk_raporu_coz([SUBE_SATIRI, baslik, veri], "ozet")
+    assert len(rapor.kayitlar) == 1
+    assert rapor.dogrulanamayan_basliklar == ("Adı Soyadı",)
+    basliksiz = sorumluluk_raporu_coz([SUBE_SATIRI, veri], "ozet")
+    assert basliksiz.dogrulanamayan_basliklar == ("Öğrenci No", "Adı Soyadı", "Sınıfı", "Dersi")
+
+
+def test_kayda_donusmeyen_satirlar_bildirilir() -> None:
+    rapor = sorumluluk_raporu_coz([
+        SUBE_SATIRI, BASLIK_SATIRI,
+        _ders_satiri("101", "Uydurma Öğrenci Bir", "9", "MATEMATİK"),
+        _ders_satiri("", "", "9", ""),                                # 4: ders yok
+        _ders_satiri("102", "Uydurma Öğrenci İki", "dokuz", "FİZİK"),   # 5: sınıf sayı değil
+        [""] * 10,                                                    # boş satır sayılmaz
+    ], "ozet")
+    assert len(rapor.kayitlar) == 1
+    assert rapor.atlanan_satirlar == (4, 5)
+
+
+def test_adi_bos_ogrenciye_onceki_ogrencinin_adi_yazilmaz() -> None:
+    rapor = sorumluluk_raporu_coz([
+        SUBE_SATIRI, BASLIK_SATIRI,
+        _ders_satiri("101", "Uydurma Öğrenci Bir", "9", "MATEMATİK"),
+        _ders_satiri("102", "", "9", "FİZİK"),
+        _ders_satiri("103", "Uydurma Öğrenci Üç", "9", "FİZİK"),
+        _ders_satiri("103", "", "9", "KİMYA"),       # aynı numara yinelenirse ad taşınır
+    ], "ozet")
+    assert [(k.okul_no, k.ad_soyad) for k in rapor.kayitlar] == [
+        ("101", "Uydurma Öğrenci Bir"), ("103", "Uydurma Öğrenci Üç"),
+        ("103", "Uydurma Öğrenci Üç")]
+    assert rapor.atlanan_satirlar == (4,)
 
 
 def test_sube_basligi_olmayan_dosya_anlasilir_hata_verir() -> None:

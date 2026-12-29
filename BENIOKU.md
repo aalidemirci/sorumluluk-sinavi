@@ -67,7 +67,7 @@ ekrandaki çizelgeden yürütülür, ayrıca belge üretmeye gerek yoktur.
 Evrak Resmî Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmelik'e
 göre düzenlenir: A4, Times New Roman 12 punto (tablolarda 9–10), 1,5 cm kenar,
 "T.C. / … KAYMAKAMLIĞI / Okul Müdürlüğü" başlığı; renk kullanılmaz.
-Gerekçe: [kararlar/0011](kararlar/0011-evrak-resmi-yazisma-bicimi.md).
+Gerekçe: [kararlar/0011](https://github.com/aalidemirci/sorumluluk-sinavi/blob/main/kararlar/0011-evrak-resmi-yazisma-bicimi.md).
 
 Belgelerde program logosu yer almaz: evrak okulun evrakıdır, yazılımın tanıtımı
 değildir. İmza bloğu "Düzenleyen" (ad ve unvan kurum ayarlarından) ile müdürün
@@ -155,7 +155,7 @@ Yerleştirme ve görevlendirme tek problem olarak çözülür: bir oturumun nere
 konabileceği, o saatte komisyonun kurulup kurulamayacağına bağlıdır. Bu sayede
 aynı saatte birden fazla sınav yapılabilir ve program az sayıda güne sığar.
 
-Plan üretmeden önce üç şey sorulur:
+Plan üretmeden önce şunlar sorulur:
 
 - **Hafta sonu kullanılsın mı?** Kullanılabilir seçilse bile hafta içi
   tükenmeden hafta sonuna geçilmez (OKY md.58/2-ç).
@@ -163,19 +163,20 @@ Plan üretmeden önce üç şey sorulur:
 - **Yazılı + uygulama tek mi ayrı mı sayılsın?** Tek sayılırsa iki aşamalı
   dersin iki oturumu öğrencinin günlük sayacına bir sınav olarak girer.
 - **Uygulama sınavının süresi** (zümre kararı; OKY md.45/1-f).
+- **Oturum saatleri:** sınavların gün içinde başlayabileceği saatler.
 
 Gün sayısı otomatik seçilir: öğrencilerin çoğunluğunun sığdığı en kısa program
 denenir (bir hafta → iki hafta → gereken kadar). Bu pencereye sığmayan tek tük
 öğrencinin günlük sınırı, gereken **en düşük** değere, **en çok üçe** çıkarılır;
 ikiyi aşan her gün uyarı olarak listelenir (ikiyi geçmemesi esastır). Üç de
 yetmiyorsa program daha uzun takvime geçer. Gerekçe:
-[kararlar/0014](kararlar/0014-gunluk-sinav-siniri.md). "Yükü çözümle" düğmesi
+[kararlar/0014](https://github.com/aalidemirci/sorumluluk-sinavi/blob/main/kararlar/0014-gunluk-sinav-siniri.md). "Yükü çözümle" düğmesi
 her seçeneğin sonucunu plan üretilmeden önce gösterir.
 
 Arama, yerleştirilecek yeri en az kalan sınavı önce yerleştirir ve her
 adımda o günün kalan yerlerini günceller; bütçesi adım sayısıyla tutulduğu
 için aynı girdi her bilgisayarda aynı programı üretir
-([kararlar/0012](kararlar/0012-planlayici-kisit-yayilimli-arama.md)).
+([kararlar/0012](https://github.com/aalidemirci/sorumluluk-sinavi/blob/main/kararlar/0012-planlayici-kisit-yayilimli-arama.md)).
 
 Plan üretilemezse hangi kısıtın bağladığı yazılır: salon sayısı, görevli
 kapasitesi, branş arzı, öğretmen müsaitliği, bir öğrencinin günlük sınav
@@ -227,8 +228,9 @@ sayılması, gözcünün sınav branşından farklı seçilmesi, müdür ve rehb
 
 Veritabanı Windows'ta `%LOCALAPPDATA%\SorumlulukSinavi\plan`, Pardus/Linux'ta
 `~/.local/share/sorumluluk-sinavi/plan` altındadır. T.C. kimlik numarası okunmaz ve
-saklanmaz. Denetim izi yalnız tablo adı, kayıt kimliği ve işlem türü tutar;
-öğrenci adı veya numarası yazılmaz. Günlük dosyası kişisel veri içermez.
+saklanmaz. Denetim izi tablo adını, kayıt kimliğini, işlem türünü, zamanını ve
+kısa bir ayrıntıyı (ör. müdür onay numarası, branş adı) tutar; öğrenci adı veya
+numarası yazılmaz. Günlük dosyası kişisel veri içermez.
 Müsaitlik ve görevli değişikliği açıklamalarına sağlık bilgisi yazılmaz;
 ekranlar bunu hatırlatır.
 
@@ -250,7 +252,7 @@ indirme sayfasından alınır.
 
 Denetim Hakkında sayfasından kapatılabilir; kurum genelinde kapatmak için
 `SORUMLULUK_GUNCELLEME_DENETIMI=0` ortam değişkeni kullanılır. Gerekçe:
-[kararlar/0015](kararlar/0015-guncelleme-denetimi.md).
+[kararlar/0015](https://github.com/aalidemirci/sorumluluk-sinavi/blob/main/kararlar/0015-guncelleme-denetimi.md).
 
 ## Bilinmesi gerekenler
 
@@ -261,21 +263,24 @@ Denetim Hakkında sayfasından kapatılabilir; kurum genelinde kapatmak için
   2026–2027'yi kapsar. Askı takvim yılına
   bağlıdır, öğretim yılına değil: aralık `cekirdek/kurallar.py` içindeki
   `SINIR_ASKILARI` sabitindedir ve 9. Dönem toplu sözleşmesi yayımlanınca
-  güncellenmelidir ([kararlar/0013](kararlar/0013-ucret-siniri-askisi-tarihe-bagli.md)).
+  güncellenmelidir ([kararlar/0013](https://github.com/aalidemirci/sorumluluk-sinavi/blob/main/kararlar/0013-ucret-siniri-askisi-tarihe-bagli.md)).
 - **İki aşamalı derste görev sayımı:** yazılı ve uygulama için ayrı komisyon
   kurulduğundan (OKY md.58/2-e) iki üyelik görev sayacında ayrı sayılır.
   Yabancı dil için toplu sözleşme de "yazılı ve sözlü sınav komisyon
   üyelikleri ayrı ayrı değerlendirilir" der (7. ve 8. Dönem, eğitim hizmet
   kolu md.17). Yürürlükteki yönetmelikte ikinci aşamanın adı "uygulama"dır ve
-  dinleme ile konuşma becerilerini de ölçer (ÖDY md.5/1-ğ); hükmün bu aşamaya
+  dinleme ile konuşma becerilerini de ölçer (ÖDY md.5/1-ı); hükmün bu aşamaya
   uygulanması programın yorumudur. Türk dili ve edebiyatı için toplu
   sözleşmede böyle bir hüküm yoktur.
 - **Tatil günleri** koda gömülü değildir; her öğretim yılı Kurum Ayarları'ndan
   girilir.
 - e-Okul rapor biçimi değişirse sorumluluk raporu ayrıştırıcısı güncellenmelidir.
-  Ayrıştırıcı sessizce yanlış okumaz, anlaşılır hata verir.
-- Personel raporunda kurum sicil numarası sütunu yoksa aynı adlı iki öğretmen
-  ayırt edilemez; bu durumda içe aktarma hata vererek durur.
+  Beklenen başlık yerinde değilse içe aktarma başlığın adını yazarak durur;
+  başlığı boş sütun ve bilgisi eksik olduğu için alınmayan satırlar önizlemede
+  uyarı olarak gösterilir.
+- Personel raporunda aynı adlı iki öğretmen varsa, kurum sicil numaraları farklı
+  olsa da içe aktarma durur: evrakta ve listelerde yalnız ad görünür. Rapor
+  dosyasında birinin adına branşını ekleyin, ör. "Adı Soyadı (Kimya)".
 
 ## Yardım sayfası
 
@@ -293,15 +298,15 @@ birleşik hücreler ve tekrarlanan başlıklar içerdiği için okunamaz. Doğru
 3. **SADECE VERİ** seçeneğini işaretleyin.
 4. İnen dosyayı açıp kaydetmeden programa yükleyin.
 
-Bu uyarı ilgili içe aktarma ekranlarının üstünde de yazılıdır. Dosya yanlış
-biçimdeyse program sessizce yanlış okumaz; hangi başlığı bulamadığını söyleyerek
-durur.
+Bu uyarı ilgili içe aktarma ekranlarının üstünde de yazılıdır. Dosyanın sütun
+düzeni beklenenden farklıysa program hangi başlığı bulamadığını söyleyerek durur;
+önizlemede uyarı çıkarsa onaylamadan önce dosyaya bakın.
 
 ## Logo
 
 Logo `araclar/logo_uret.py` betiğiyle koddan üretilir ve `varliklar/` altına
-yazılır. Uygulama penceresinde, kenar çubuğunda, evrak antetinde ve Windows
-uygulama simgesinde görünür. Renk ya da biçim değişirse betik yeniden
+yazılır. Uygulama penceresinde, kenar çubuğunda ve Windows uygulama simgesinde
+görünür; evrakta yer almaz. Renk ya da biçim değişirse betik yeniden
 çalıştırılır; depoda elle güncellenen bir ikili dosya yoktur.
 
 ```bash
@@ -333,7 +338,7 @@ python -m venv .venv
 ```
 
 Arayüz Qt for Python (PySide6) ile yazılmıştır
-([kararlar/0016](kararlar/0016-arayuz-qt.md)); her adımın ekranı
+([kararlar/0016](https://github.com/aalidemirci/sorumluluk-sinavi/blob/main/kararlar/0016-arayuz-qt.md)); her adımın ekranı
 `arayuz/sayfalar/` altında ayrı bir modüldür. Arayüz testleri pytest-qt ile
 ekransız koşar, pencere açmaz.
 

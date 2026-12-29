@@ -60,7 +60,7 @@ Pardus kurulumu ya da takvim bekliyor.
       ya da daha eskisinden gelen makinede geçişten sonra tatil günleri
       girilmeli. 0.8.0'dan sonraki sürümleri program kendisi haber verir.
 - [ ] **Pardus paketi gerçek bir makinede denenmedi.** Yayımlanan `.deb`'ler
-      (0.5.0 – 0.8.5) yalnız kapta kuruldu ve xvfb altında açıldı:
+      (0.5.0 – 0.9.0) yalnız kapta kuruldu ve xvfb altında açıldı:
       `debian:12` (GitHub Actions ve yerelde Docker), 0.8.3'ten beri ayrıca
       resmî Pardus 23 ve Pardus 25 görüntülerinde. Okulda bir Pardus 23
       makinesinde kurulup menüden açılması, e-Okul raporu içe aktarılması ve
@@ -121,8 +121,10 @@ gelebilir. Kırıldıklarında sessizce değil, anlaşılır hatayla kırılmala
 sağlanmıştır.
 
 - **e-Okul rapor biçimi.** OOK01001R1 ve OOK12001R010 raporlarının sütun
-  düzeni değişirse ayrıştırıcı güncellenmeli. Ayrıştırıcı sessizce yanlış
-  okumaz, hata verir.
+  düzeni değişirse ayrıştırıcı güncellenmeli. Beklenen başlık yerinde değilse
+  içe aktarma başlığın adını yazarak durur. Sorumluluk raporunda başlığı boş
+  sütunda durulmaz, önizleme uyarır: elde gerçek rapor olmadığı için boş
+  başlıklı bir dışa aktarmanın var olup olmadığı bilinmiyor.
 - **Kurum sicil numarası sütunu.** Soyadı değişen öğretmen bu numarayla
   tanınır; raporda sütun yoksa yeni kişi sayılır, eski kaydı pasife düşer.
 - **Aynı adlı iki öğretmen.** Kişi adıyla ayırt edildiği için içe aktarma
