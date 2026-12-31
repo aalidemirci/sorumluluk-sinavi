@@ -129,8 +129,8 @@ class PlanSayfasi(Sayfa):
         self.uygulama_suresi.setSingleStep(5)
         self.uygulama_suresi.setValue(40)
         self.uygulama_suresi.setSuffix(" dk")
-        self.uygulama_suresi.setToolTip("Uygulamalı sınavın süresini zümre belirler "
-                                        "(OKY md.45/1-f).")
+        self.uygulama_suresi.setToolTip("Uygulamalı sınavın süresini zümre belirler, "
+                                        "okul müdürü onaylar (OKY md.45/1-f).")
         self.saat_girdisi = QLineEdit(", ".join(hizmet.VARSAYILAN_SLOT_SAATLERI))
         self.saat_girdisi.setMinimumWidth(300)
         parametreler = QWidget()

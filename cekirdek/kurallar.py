@@ -159,7 +159,8 @@ KURALLAR: dict[str, KuralTanimi] = {t.kimlik: t for t in (
        "verilmez."),
     _k("SP-10", "Sınav süresi", "ÖDY md.5/1-l; OKY md.45/1-ç", Ciddiyet.ENGEL,
        "Zorunlu hâller dışında yazılı sınav süresi bir ders saatini aşamaz. Uygulamalı "
-       "sınavın süresini zümre belirler (OKY md.45/1-f); bu sınır ona uygulanmaz."),
+       "sınavın süresini zümre belirler, okul müdürü onaylar (OKY md.45/1-f); bu sınır ona "
+       "uygulanmaz."),
     _k("SP-11", "Günlük sınav sayısı", "ÖDY md.5/1-k", Ciddiyet.UYARI,
        "Bir günde yapılacak yazılı ve uygulamalı sınavların sayısının ikiyi geçmemesi esastır; "
        "zorunlu hâllerde bir sınav daha yapılabilir. İkiyi aşan gün uyarı, üçü aşan gün engel "

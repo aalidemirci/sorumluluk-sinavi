@@ -68,6 +68,9 @@ derlenir.
 - Başvuru duyurusu son günden sonraki başvuru için "okul müdürünün onayıyla
   değerlendirilir" diyordu; OKY md.58/2-d'ye uygun olarak "plana dâhil edilir"
   yapıldı. Programın geç başvuruda istediği müdür onay numarası sürüyor.
+- Uygulamalı sınavın süresini yalnız zümrenin belirlediği yazıyordu; yardım,
+  kural listesi, plan ekranı ve sınav programı evrakına okul müdürünün onayı
+  eklendi (OKY md.45/1-f). Program bu onayı sormaz, yalnız hatırlatır.
 - KURULUM.md'deki "denemeyi ayrı bir klasörde yapmak" komutu PowerShell'de
   etkisizdi ve hata da vermiyordu; deneme gerçek veride açılırdı. Komut
   düzeltildi. BENIOKU, KURULUM ve PLAN'daki eskimiş bilgiler güncellendi.
