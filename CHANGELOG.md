@@ -65,6 +65,9 @@ derlenir.
   (22.02.2025/32821 yazıyordu; sorumluluk sınavı hükümleri değişmedi). OKY
   md.58/2-b ve md.58/2-d'den yapılan alıntılar hükmün metniyle birebir aynı
   oldu; adı yazılmadan anılan maddelere mevzuatın adı eklendi.
+- Başvuru duyurusu son günden sonraki başvuru için "okul müdürünün onayıyla
+  değerlendirilir" diyordu; OKY md.58/2-d'ye uygun olarak "plana dâhil edilir"
+  yapıldı. Programın geç başvuruda istediği müdür onay numarası sürüyor.
 - KURULUM.md'deki "denemeyi ayrı bir klasörde yapmak" komutu PowerShell'de
   etkisizdi ve hata da vermiyordu; deneme gerçek veride açılırdı. Komut
   düzeltildi. BENIOKU, KURULUM ve PLAN'daki eskimiş bilgiler güncellendi.

@@ -496,9 +496,12 @@ def basvuru_duyurusu(vt: Veritabani, pencere_kodu: str, hedef: Path) -> str:
         ("Duyuru tarihi", tr_tarih(duyuru["duyuru_tarihi"])),
         ("Yayım yeri", duyuru["yayim_yeri"] or "Okul müdürlüğünce belirlenir"),
     ])
+    # OKY md.58/2-d süresinde bildirene "dâhil edilir" der, takdir bırakmaz. Geç
+    # başvuruda programın istediği müdür onayı okul içi kayıttır; ilanda şart
+    # gibi yazılırsa öğrenci hakkının onaya bağlı olduğunu sanır.
     b.paragraf(
-        "Belirtilen son günden sonra yapılan başvurular, sınav tarihinden en az beş iş günü "
-        "önce ulaşmış olmak kaydıyla okul müdürünün onayıyla değerlendirilir. Diğer "
+        "Belirtilen son günden sonra başvuran öğrenciler de başvuruları sınav tarihinden en az "
+        "beş iş günü önce ulaşmış olmak kaydıyla plana dâhil edilir. Diğer "
         "öğrencilerimizin başvuru yapmasına gerek yoktur; onlar plana doğrudan alınır.",
         bosluk=8, boyut=11)
     b.dayanak_notu(

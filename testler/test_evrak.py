@@ -684,6 +684,16 @@ def test_basvuru_duyurusu_ilan_metnini_ve_son_gunu_tasir(tmp_path: Path) -> None
     assert "Okul Müdürlüğü" in metin
 
 
+def test_basvuru_duyurusu_gec_basvuruyu_takdire_baglamaz(tmp_path: Path) -> None:
+    """OKY md.58/2-d: süresinde bildiren öğrenci plana "dâhil edilir"."""
+    vt, _, klasor = _basvuru_hazir(tmp_path)
+    yol = klasor / "duyuru.docx"
+    uretici.basvuru_duyurusu(vt, "P1", yol)
+    metin = _metin(yol)
+    assert "beş iş günü önce ulaşmış olmak kaydıyla plana dâhil edilir" in metin
+    assert "onayıyla" not in metin and "değerlendirilir" not in metin
+
+
 def test_basvuru_duyurusunda_kisi_adi_gecmez(tmp_path: Path) -> None:
     """İlan belgesidir: ne öğrenci ne müdür adı yayımlanır."""
     vt, _, klasor = _basvuru_hazir(tmp_path)
