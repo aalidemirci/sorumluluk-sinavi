@@ -13,10 +13,10 @@ from PySide6.QtWidgets import (
 )
 
 from arayuz.bilesenler import (
-    Kart, Sutun, Tablo, TarihAlani, cip, dugme, etiket, kaydirilabilir, yatay,
+    Kart, Sutun, Tablo, TarihAlani, cip, dugme, etiket, kaydirilabilir, secim_kutusu, yatay,
 )
 from arayuz.sayfalar.temel import Sayfa
-from cekirdek.takvim import pencere_adi, tarih_coz, tarih_yaz
+from cekirdek.takvim import izleyen_cumartesiler, pencere_adi, tarih_coz, tarih_yaz
 from evrak.uretici import birim_adi, ust_idare
 from veri import hizmet
 from veri.hizmet import HizmetHatasi
@@ -38,6 +38,15 @@ AYAR_ALANLARI = (
 TARIH_ALANLARI = frozenset(hizmet.DONEM_TARIHLERI)
 # Tarih aralığıyla eklenen tatilde gün sınırı: yanlışlıkla yıl seçilmesin.
 EN_UZUN_TATIL_GUNU = 40
+TATIL_TURLERI = ("Resmî tatil", "İdari izin")
+
+
+def tatil_turu_metni(tatil: dict) -> str:
+    """Programın kendiliğinden kapattığı cumartesi listede görünmelidir."""
+    if tatil["idari_izin_mi"]:
+        return TATIL_TURLERI[1]
+    cumartesi = izleyen_cumartesiler({tatil["tarih"]})
+    return TATIL_TURLERI[0] + (" (izleyen cumartesi de tatil)" if cumartesi else "")
 
 
 class KurumSayfasi(Sayfa):
@@ -138,10 +147,13 @@ class KurumSayfasi(Sayfa):
         kart = Kart("Tatil ve idari izin günleri",
                     "Plan bu günlere sınav koymaz; başvurudaki 5 iş günü ve evrak teslim süresi "
                     "bu günleri iş günü saymaz (SP-08). Sınav penceresine düşenler özellikle "
-                    "önemlidir. Birden çok günü bitiş tarihiyle bir kerede ekleyebilirsiniz.")
+                    "önemlidir. Resmî tatil cuma günü biterse izleyen cumartesi de kapanır (2429 "
+                    "sayılı Kanun md.2, (D) bendi); idari izinde kapanmaz. "
+                    "Birden çok günü bitiş tarihiyle bir kerede ekleyebilirsiniz.")
         self.tatil_tablosu = Tablo(
             [Sutun("Tarih", lambda t: tarih_yaz(t["tarih"]), 120, siralama=lambda t: t["tarih"]),
              Sutun("Gün", lambda t: hizmet.HAFTA_GUNLERI[t["tarih"].weekday()], 120),
+             Sutun("Tür", tatil_turu_metni, 280),
              Sutun("Açıklama", lambda t: t["aciklama"], uzat=True)],
             anahtar=lambda t: t["kimlik"], coklu_secim=True,
             bos_metin="Henüz tatil günü girilmedi.")
@@ -149,11 +161,13 @@ class KurumSayfasi(Sayfa):
         kart.ekle(self.tatil_tablosu, 1)
         self.tatil_bas = TarihAlani()
         self.tatil_bit = TarihAlani(bos_olabilir=True)
+        self.tatil_turu = secim_kutusu(TATIL_TURLERI)
         self.tatil_aciklama = QLineEdit()
         self.tatil_aciklama.setPlaceholderText("Açıklama (ör. Cumhuriyet Bayramı)")
         self.tatil_aciklama.returnPressed.connect(self._tatil_ekle)
         kart.ekle(yatay(QLabel("Tarih"), self.tatil_bas, QLabel("Bitiş (isteğe bağlı)"),
-                        self.tatil_bit, self.tatil_aciklama,
+                        self.tatil_bit, QLabel("Tür"), self.tatil_turu, 0))
+        kart.ekle(yatay(self.tatil_aciklama,
                         dugme("Ekle", "", "ekle", tiklaninca=self._tatil_ekle),
                         dugme("Seçilenleri sil", "tehlike", "sil", tiklaninca=self._tatil_sil)))
         return kart
@@ -168,12 +182,15 @@ class KurumSayfasi(Sayfa):
                 raise HizmetHatasi("Bitiş tarihi başlangıçtan önce olamaz.")
             if (bit - bas).days >= EN_UZUN_TATIL_GUNU:
                 raise HizmetHatasi(f"Bir kerede en çok {EN_UZUN_TATIL_GUNU} gün eklenebilir.")
-            mevcut = hizmet.tatilleri_getir(self.vt)
+            # Hesaplanan cumartesi kayıtlı sayılmaz; kullanıcı onu ayrıca ekleyebilir.
+            mevcut = {t["tarih"] for t in hizmet.tatil_listesi(self.vt)}
+            idari = self.tatil_turu.currentText() == TATIL_TURLERI[1]
             eklenen = 0
             gun = bas
             while gun <= bit:
                 if gun not in mevcut:
-                    hizmet.tatil_ekle(self.vt, gun, self.tatil_aciklama.text())
+                    hizmet.tatil_ekle(self.vt, gun, self.tatil_aciklama.text(),
+                                      idari_izin=idari)
                     eklenen += 1
                 gun += timedelta(days=1)
         except (HizmetHatasi, ValueError) as hata:

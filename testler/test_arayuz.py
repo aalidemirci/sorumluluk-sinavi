@@ -501,6 +501,23 @@ def test_gec_basvuruda_onay_alani_acilir(uygulama) -> None:
     assert sayfa.gec_onay.isEnabled() and "müdür onayına" in sayfa.gec_ipucu.text()
 
 
+def test_tatil_turu_secilir_ve_kapanan_cumartesi_gorunur(uygulama) -> None:
+    """2429 sayılı Kanun md.2, (D) bendi: cuma biten resmî tatil cumartesiyi kapatır."""
+    from arayuz.sayfalar.kurum import KurumSayfasi, tatil_turu_metni
+    sayfa = KurumSayfasi(uygulama)
+    sayfa.tatil_bas.ayarla(date(2026, 9, 18))
+    sayfa._tatil_ekle()
+    sayfa.tatil_bas.ayarla(date(2026, 9, 25))
+    sayfa.tatil_turu.setCurrentText("İdari izin")
+    sayfa._tatil_ekle()
+    assert [tatil_turu_metni(t) for t in hizmet.tatil_listesi(uygulama.vt)] == [
+        "Resmî tatil (izleyen cumartesi de tatil)", "İdari izin"]
+    # Hesaplanan cumartesi kayıtlı sayılmaz; elle eklenebilir.
+    sayfa.tatil_bas.ayarla(date(2026, 9, 19))
+    sayfa._tatil_ekle()
+    assert len(hizmet.tatil_listesi(uygulama.vt)) == 3
+
+
 # ================================================================ güncelleme
 
 GUNCEL_DURUM = {"calisan_surum": "0.8.0", "son_surum": "0.9.0", "guncelleme_var": True,

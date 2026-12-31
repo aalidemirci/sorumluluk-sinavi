@@ -12,7 +12,8 @@ import pytest
 
 from cekirdek.modeller import PlanParametreleri
 from cekirdek.takvim import (
-    gunleri_listele, tarih_coz, tarih_yaz, tek_ders_penceresi, varsayilan_pencere_kodu,
+    gunleri_listele, izleyen_cumartesiler, tarih_coz, tarih_yaz, tek_ders_penceresi,
+    varsayilan_pencere_kodu,
 )
 from veri import hizmet
 from veri.hizmet import HizmetHatasi
@@ -52,6 +53,60 @@ def test_tatil_hafta_sonu_acikken_de_plan_gunu_olmaz() -> None:
         gunler = gunleri_listele(date(2026, 9, 14), date(2026, 9, 20), hafta_sonu, tatil)
         assert date(2026, 9, 15) not in gunler
     assert date(2026, 9, 19) in gunleri_listele(date(2026, 9, 14), date(2026, 9, 20), True, tatil)
+
+
+CUMA, CUMARTESI = date(2026, 9, 18), date(2026, 9, 19)
+
+
+def test_cuma_biten_resmi_tatil_cumartesiyi_kapatir(vt) -> None:
+    """2429 sayılı Kanun md.2, (D) bendi: "müteakip Cumartesi gününün tamamı tatil yapılır"."""
+    kimlik = hizmet.tatil_ekle(vt, CUMA, "Uydurma bayram")
+    assert hizmet.tatilleri_getir(vt) == {CUMA, CUMARTESI}
+    assert CUMARTESI not in gunleri_listele(date(2026, 9, 14), date(2026, 9, 27), True,
+                                            hizmet.tatilleri_getir(vt))
+    hizmet.tatil_sil(vt, kimlik)
+    assert hizmet.tatilleri_getir(vt) == frozenset()
+
+
+def test_idari_izin_cumartesiyi_kapatmaz(vt) -> None:
+    """İdari izin 2429 sayılı Kanunda sayılan tatillerden değildir."""
+    hizmet.tatil_ekle(vt, CUMA, "Uydurma izin", idari_izin=True)
+    assert hizmet.tatilleri_getir(vt) == {CUMA}
+    hizmet.tatil_ekle(vt, CUMA, "Uydurma bayram")        # tür düzeltilebilir
+    assert CUMARTESI in hizmet.tatilleri_getir(vt)
+
+
+def test_cumadan_once_biten_tatil_cumartesiyi_kapatmaz() -> None:
+    assert izleyen_cumartesiler({date(2026, 9, 17), CUMARTESI, date(2026, 9, 20)}) == frozenset()
+
+
+def test_kapanan_cumartesideki_oturum_engeldir(vt, tmp_path: Path) -> None:
+    """Tatil plandan sonra girildiyse doğrulayıcı cumartesiyi de yakalar (SP-08)."""
+    _kur(vt, tmp_path)
+    sonuc = hizmet.plan_hazirla(vt, PlanParametreleri(pencere_kodu="P1"))
+    sonuc.plan.oturumlar[0].tarih = CUMARTESI
+    hizmet.tatil_ekle(vt, CUMA, "Uydurma bayram")
+    assert any(i.kural_kimligi == "SP-08" and i.engel_mi
+               and i.etkilenen_kayit == sonuc.plan.oturumlar[0].anahtar
+               for i in hizmet.plani_dogrula(vt, sonuc.plan))
+
+
+def test_eski_tatil_kayitlarinin_turu_gocte_atanir(tmp_path: Path) -> None:
+    """Göç 010: yalnız "idari" yazan kayıt idari izin olur; kayıt silinmez."""
+    import shutil
+    from veri import veritabani
+    eski = tmp_path / "gocler"
+    eski.mkdir()
+    for yol in (Path(veritabani.__file__).parent / "gocler").glob("00*.sql"):
+        shutil.copy(yol, eski)
+    vt = veritabani.Veritabani(tmp_path / "eski.db")
+    vt.gocleri_uygula(eski)
+    with vt.baglan() as b:
+        for gun, aciklama in (("2026-09-18", "Uydurma bayram"), ("2026-09-25", "İdari izin"),
+                              ("2026-10-02", "valilik İDARİ izni"), ("2026-10-09", "")):
+            b.execute("INSERT INTO tatil_gunu(tarih,aciklama) VALUES(?,?)", (gun, aciklama))
+    vt.gocleri_uygula()
+    assert [t["idari_izin_mi"] for t in hizmet.tatil_listesi(vt)] == [False, True, True, False]
 
 
 def test_plan_tatil_gunune_sinav_koymaz(vt, tmp_path: Path) -> None:

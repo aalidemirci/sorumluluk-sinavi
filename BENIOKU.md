@@ -208,7 +208,7 @@ geçer.
 | SP-05 hafta sonu ve müdür onayı | OKY md.58/2-ç + okul uygulaması |
 | SP-06 iki aşamalı dersler | OKY md.58/2-e |
 | SP-07 beklemeli/devamsız öğrencinin başvurusu | OKY md.58/2-d |
-| SP-08 tatil günü | 2429 sayılı Kanun; idari izin kararları |
+| SP-08 tatil günü; cuma biten resmî tatilde izleyen cumartesi | 2429 sayılı Kanun md.2; idari izin kararları |
 | SP-09 öğretmenin müsait olmadığı saat | OKY md.58/2-ç + okul kaydı |
 | SP-10 yazılı sınav süresi | ÖDY md.5/1-l; OKY md.45/1-ç |
 | SP-11 günlük sınav sayısı (2 esas, 3 tavan) | ÖDY md.5/1-k |
@@ -274,7 +274,7 @@ Denetim Hakkında sayfasından kapatılabilir; kurum genelinde kapatmak için
   uygulanması programın yorumudur. Türk dili ve edebiyatı için toplu
   sözleşmede böyle bir hüküm yoktur.
 - **Tatil günleri** koda gömülü değildir; her öğretim yılı Kurum Ayarları'ndan
-  girilir.
+  türüyle (resmî tatil ya da idari izin) girilir.
 - e-Okul rapor biçimi değişirse sorumluluk raporu ayrıştırıcısı güncellenmelidir.
   Beklenen başlık yerinde değilse içe aktarma başlığın adını yazarak durur;
   başlığı boş sütun ve bilgisi eksik olduğu için alınmayan satırlar önizlemede

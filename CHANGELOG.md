@@ -37,6 +37,11 @@ derlenir.
   sürüm salon başına bir gözcü sayıyordu. Eski taslaklar kesinleştirilmeden önce
   yeniden üretilmelidir; kesinleşmiş planların evrakı alınmaya devam eder.
   Ayrıntı: `kararlar/0017`.
+- Tatil günlerinin türü seçilir: resmî tatil ya da idari izin. Cuma günü biten
+  resmî tatili izleyen cumartesi, hafta sonu sınavı açık olsa da kendiliğinden
+  kapanır (2429 sayılı Kanun md.2, (D) bendi). Önceki kayıtlardan açıklamasında "idari"
+  geçenler idari izin, ötekiler resmî tatil sayılır; türler Kurum Ayarları'ndaki
+  listede görünür. Veritabanı şeması 10'a yükselir, öncesinde yedek alınır.
 
 ### Eklendi
 - Geliştirme: mevzuat metinleri `docs/mevzuat/` altına alındı; ekrandaki,

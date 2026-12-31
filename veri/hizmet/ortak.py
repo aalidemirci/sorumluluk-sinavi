@@ -10,7 +10,9 @@ from pathlib import Path
 
 from cekirdek.metin import esitle
 from cekirdek.modeller import Salon
-from cekirdek.takvim import sinav_pencereleri, tarih_coz, varsayilan_pencere_kodu
+from cekirdek.takvim import (
+    izleyen_cumartesiler, sinav_pencereleri, tarih_coz, varsayilan_pencere_kodu,
+)
 from ..veritabani import Veritabani, simdi
 
 
@@ -90,22 +92,25 @@ def varsayilan_pencere(vt: Veritabani, gecmise_bak: bool = False,
 
 # ============================================================ tatil günleri
 
-def tatil_ekle(vt: Veritabani, tarih: date, aciklama: str = "") -> int:
+def tatil_ekle(vt: Veritabani, tarih: date, aciklama: str = "", *,
+               idari_izin: bool = False) -> int:
     """Resmî tatil ya da idari izin gününü kaydeder (SP-08).
 
     Plan bu güne sınav koymaz; başvuru ve teslim süresi hesapları bu günü iş
-    günü saymaz.
+    günü saymaz. İdari izin ayrı işaretlenir, çünkü cuma günü biten resmî tatil
+    izleyen cumartesiyi de kapatır, idari izin kapatmaz (2429 sayılı Kanun md.2, (D) bendi).
     """
     with vt.baglan() as b:
         mevcut = b.execute("SELECT id FROM v_tatil_gunu WHERE tarih=?",
                            (tarih.isoformat(),)).fetchone()
         if mevcut:
-            b.execute("UPDATE tatil_gunu SET aciklama=? WHERE id=?",
-                      (aciklama.strip(), mevcut[0]))
+            b.execute("UPDATE tatil_gunu SET aciklama=?,idari_izin_mi=? WHERE id=?",
+                      (aciklama.strip(), int(idari_izin), mevcut[0]))
             kimlik = int(mevcut[0])
         else:
-            kimlik = int(b.execute("INSERT INTO tatil_gunu(tarih,aciklama) VALUES(?,?)",
-                                   (tarih.isoformat(), aciklama.strip())).lastrowid)
+            kimlik = int(b.execute(
+                "INSERT INTO tatil_gunu(tarih,aciklama,idari_izin_mi) VALUES(?,?,?)",
+                (tarih.isoformat(), aciklama.strip(), int(idari_izin))).lastrowid)
         vt.denetim_yaz(b, "tatil_gunu", kimlik, "kaydedildi")
         return kimlik
 
@@ -118,12 +123,21 @@ def tatil_sil(vt: Veritabani, tatil_id: int) -> None:
 
 def tatil_listesi(vt: Veritabani) -> list[dict]:
     with vt.baglan() as b:
-        return [{"kimlik": r[0], "tarih": date.fromisoformat(r[1]), "aciklama": r[2]}
-                for r in b.execute("SELECT id,tarih,aciklama FROM v_tatil_gunu ORDER BY tarih")]
+        return [{"kimlik": r[0], "tarih": date.fromisoformat(r[1]), "aciklama": r[2],
+                 "idari_izin_mi": bool(r[3])}
+                for r in b.execute("SELECT id,tarih,aciklama,idari_izin_mi FROM v_tatil_gunu"
+                                   " ORDER BY tarih")]
 
 
 def tatilleri_getir(vt: Veritabani) -> frozenset[date]:
-    return frozenset(t["tarih"] for t in tatil_listesi(vt))
+    """Sınav konamayacak günler: girilen liste ve onun kapattığı cumartesiler.
+
+    Cumartesi kayıt olarak eklenmez, her seferinde hesaplanır: cuma silinince
+    ya da türü değişince arkada sahipsiz bir tatil kalmaz.
+    """
+    liste = tatil_listesi(vt)
+    return frozenset(t["tarih"] for t in liste) | izleyen_cumartesiler(
+        {t["tarih"] for t in liste if not t["idari_izin_mi"]})
 
 
 # ===================================================================== salon
