@@ -62,7 +62,7 @@ def personel_satirlari(kisiler: list[tuple[str, str, str, str]]) -> list[list[ob
 
 
 # Sınav görevlendirmesi her oturumda 2 komisyon üyesi (en az biri alan) ve
-# salon başına 1 gözcü ister; kadro bunu karşılayacak genişlikte tutulur.
+# 1 gözcü, çok salonda ayrıca salon başına 1 gözcü ister; kadro bunu karşılayacak genişlikte tutulur.
 ORNEK_PERSONEL = [
     ("Uydurma Müdür", "Müdür", "Kadrolu", "Coğrafya"),
     ("Uydurma Yardımcı", "Müdür Yardımcısı", "Kadrolu", "Tarih"),

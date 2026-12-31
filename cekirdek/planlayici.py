@@ -728,7 +728,8 @@ def _gorevlendir(oturum: Oturum, birim: SinavBirimi, uygun: list[Personel],
     öğretmeni yoksa gerekçe üretilir. Gözcünün sınav branşından farklı
     olması okul kararıdır; sağlanamazsa engel değil, gerekçeli not olur.
     Gözcüler salonlara sırayla eşlenir (OKY md.58/2-b: her salon için bir
-    gözcü). `feda_edilebilir` bekleyen sınavların alan öğretmenini korur
+    gözcü); OKY md.58/2-a'daki gözcü sonda kalır ve birden çok salon varsa
+    salonsuz yazılır. `feda_edilebilir` bekleyen sınavların alan öğretmenini korur
     (bkz. `_feda_edilebilir_mi`); `okul_alan_sayisi` gerekçenin "okulda yok"
     mu "bu saatte yok" mu diyeceğini belirler.
     """
@@ -792,13 +793,14 @@ def _gorevlendir(oturum: Oturum, birim: SinavBirimi, uygun: list[Personel],
                                       GorevRolu.KOMISYON_UYESI, ek.strip()))
         sayac.ekle(uye.kimlik, GorevRolu.KOMISYON_UYESI)
 
-    # 3) Gözcüler: salon başına bir kişi.
+    # 3) Gözcüler: sayı doğrulayıcıyla aynı yerden gelir (karar 0017).
+    gereken = birim.gozcu_ihtiyaci
     havuz: list[Personel] = []
 
     def gozcu_ekle(kosul=None) -> None:
         """Adaylar tek tek alınır: alınan her gözcü ötekilerin feda edilebilirliğini değiştirir."""
         for kisi in _aday_sirala(kalanlar(kosul), sayac, GorevRolu.GOZCU, tercih_gozcu):
-            if len(havuz) == birim.salon_sayisi:
+            if len(havuz) == gereken:
                 break
             if feda_edilebilir(kisi.kimlik, secilen):
                 havuz.append(kisi)
@@ -806,18 +808,20 @@ def _gorevlendir(oturum: Oturum, birim: SinavBirimi, uygun: list[Personel],
 
     gozcu_ekle(lambda p: not alanda(p))
     farkli_sayisi = len(havuz)
-    if farkli_sayisi < birim.salon_sayisi:
+    if farkli_sayisi < gereken:
         gozcu_ekle()
         if gozcu_farkli_brans and len(havuz) > farkli_sayisi:
             notlar.append(
                 f"{birim.etiket()}: sınav branşından farklı yeterli gözcü bulunamadığı için "
                 "aynı branştan gözcü görevlendirildi.")
-    if len(havuz) < birim.salon_sayisi:
+    if len(havuz) < gereken:
         raise PlanlamaBasarisiz(
-            f"{birim.etiket()} sınavı {birim.salon_sayisi} salonda yapılıyor ama "
-            f"{oturum.tarih.strftime('%d.%m.%Y')} {oturum.saat.strftime('%H:%M')} saatinde "
+            f"{birim.etiket()} sınavı {birim.salon_sayisi} salonda yapılıyor ve {gereken} gözcü "
+            f"ister ama {oturum.tarih.strftime('%d.%m.%Y')} {oturum.saat.strftime('%H:%M')} saatinde "
             f"yalnız {len(havuz)} gözcü uygun.")
-    salonlar = list(oturum.salon_kimlikleri) + [None] * birim.salon_sayisi
+    # Tek salonda herkes o salondadır; çok salonda fazladan gözcü salonsuzdur.
+    ortak = oturum.salon_kimlikleri[0] if len(oturum.salon_kimlikleri) == 1 else None
+    salonlar = list(oturum.salon_kimlikleri) + [ortak] * gereken
     for sira, gozcu in enumerate(havuz):
         ek = YONETICI_GEREKCESI if gozcu.yonetici_mi else ""
         gorevler.append(Gorevlendirme(oturum.anahtar, gozcu.kimlik, GorevRolu.GOZCU, ek,

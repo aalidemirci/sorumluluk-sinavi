@@ -20,7 +20,7 @@ from arayuz.bilesenler import (
 )
 from arayuz.palet import RENK
 from cekirdek.kurallar import GUNLUK_SINAV_TAVANI
-from cekirdek.modeller import GorevRolu
+from cekirdek.modeller import GorevRolu, gozcu_yeri
 from cekirdek.planlayici import sinir_onizlemesi
 from cekirdek.takvim import tarih_yaz
 from veri import hizmet
@@ -207,11 +207,19 @@ class GorevliDegistirPenceresi(Pencere):
 
         self.duzen.addWidget(etiket("1. Değiştirilecek görevli", "Bolum"))
         salonlar = {s.kimlik: s.ad for s in hizmet.salonlari_getir(self.vt, yalniz_aktif=False)}
+        yerler = [salonlar.get(g.salon_kimligi, "")
+                  for g in self.plan.oturum_gorevleri(oturum_anahtari)
+                  if g.rol is GorevRolu.GOZCU]
+
+        def salon_yaz(g) -> str:
+            ad = salonlar.get(g.salon_kimligi, "")
+            return gozcu_yeri(ad, yerler) if g.rol is GorevRolu.GOZCU else ad
+
         self.mevcut = Tablo(
             [Sutun("Görev", lambda g: ROL_ADLARI[g.rol], 130),
              Sutun("Adı Soyadı", lambda g: self._ad(g.personel_kimligi), 260),
              Sutun("Branşı", lambda g: self._brans(g.personel_kimligi), 200),
-             Sutun("Salon", lambda g: salonlar.get(g.salon_kimligi, ""), uzat=True)],
+             Sutun("Salon", salon_yaz, uzat=True)],
             anahtar=lambda g: f"{g.personel_kimligi}|{g.rol.value}")
         self.mevcut.yukle(self.plan.oturum_gorevleri(oturum_anahtari))
         self.mevcut.setFixedHeight(170)

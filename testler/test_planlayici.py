@@ -6,7 +6,7 @@ from datetime import date, time
 
 import pytest
 
-from cekirdek.kurallar import engelleri_ayikla, oturumlar_cakisir_mi
+from cekirdek.kurallar import engelleri_ayikla, gereken_gozcu_sayisi, oturumlar_cakisir_mi
 from cekirdek.modeller import (
     DersAyari, GorevRolu, IkiAsamaliSayim, OturumTuru, Personel, PlanParametreleri, Salon,
     SorumlulukKaydi,
@@ -89,7 +89,7 @@ def test_salon_sayisi_ogrenci_sayisindan_hesaplanir() -> None:
     kayitlar = [kayit(f"{i:03d}", "9/A", 9, "MATEMATİK") for i in range(45)]
     birimler = birimleri_olustur(kayitlar, {"MATEMATİK": DersAyari("Matematik")}, SALONLAR)
     assert birimler[0].salon_sayisi == 2
-    assert birimler[0].gorevli_ihtiyaci == 4  # 2 komisyon + 2 gözcü
+    assert birimler[0].gorevli_ihtiyaci == 5  # 2 komisyon + 3 gözcü (OKY md.58/2-a, 2-b)
 
 
 # ================================================================= yük özeti
@@ -242,14 +242,14 @@ def test_iki_asamali_dersin_komisyonu_ayni_kalir(kucuk_senaryo) -> None:
     assert len(set(komisyonlar)) == 1
 
 
-def test_her_oturumda_iki_komisyon_uyesi_ve_salon_kadar_gozcu(kucuk_senaryo) -> None:
+def test_her_oturumda_iki_komisyon_uyesi_ve_gereken_gozcu(kucuk_senaryo) -> None:
     sonuc = _uret(kucuk_senaryo)
     for oturum in sonuc.plan.oturumlar:
         gorevler = sonuc.plan.oturum_gorevleri(oturum.anahtar)
         komisyon = [g for g in gorevler if g.rol is GorevRolu.KOMISYON_UYESI]
         gozcu = [g for g in gorevler if g.rol is GorevRolu.GOZCU]
         assert len(komisyon) == 2
-        assert len(gozcu) == oturum.salon_sayisi
+        assert len(gozcu) == gereken_gozcu_sayisi(oturum.ogrenci_sayisi, oturum.salon_sayisi)
         assert len({g.personel_kimligi for g in gorevler}) == len(gorevler)
 
 
@@ -356,7 +356,7 @@ def test_musaitlik_her_saati_kapatirsa_teshis_uretir() -> None:
 
 def test_gozculer_salonlara_eslenir() -> None:
     """OKY md.58/2-b: her salon için bir gözcü; hangi gözcünün hangi salonda
-    olduğu kayda geçer."""
+    olduğu kayda geçer. OKY md.58/2-a'daki gözcü bütün salonlar içindir, salonsuz yazılır."""
     kayitlar = [kayit(f"{i:03d}", "9/A", 9, "MATEMATİK") for i in range(45)]
     ayarlar = {"MATEMATİK": DersAyari("Matematik")}
     personel = personel_kadrosu({"Matematik": 2, "Tarih": 3})
@@ -367,7 +367,18 @@ def test_gozculer_salonlara_eslenir() -> None:
     oturum = sonuc.plan.oturumlar[0]
     gozcu_salonlari = [g.salon_kimligi for g in sonuc.plan.oturum_gorevleri(oturum.anahtar)
                        if g.rol is GorevRolu.GOZCU]
-    assert sorted(gozcu_salonlari) == sorted(oturum.salon_kimlikleri)
+    assert gozcu_salonlari == [*oturum.salon_kimlikleri, None]
+
+
+def test_gozcu_yetmeyince_eksik_gozculu_plan_uretilmez() -> None:
+    """İki salona iki gözcü yeterdi; üçüncüsü bulunamıyorsa plan sessizce eksik çıkmaz."""
+    kayitlar = [kayit(f"{i:03d}", "9/A", 9, "MATEMATİK") for i in range(45)]
+    birimler = birimleri_olustur(kayitlar, {"MATEMATİK": DersAyari("Matematik")}, SALONLAR)
+    with pytest.raises(PlanlamaBasarisiz):
+        plan_uret(birimler, PlanParametreleri(pencere_kodu="P1"),
+                  gunleri_listele(PENCERE[0], PENCERE[1], False),
+                  personel_kadrosu({"Matematik": 2, "Tarih": 2}), SALONLAR,
+                  PENCERE, ogretim_yili="2026-2027")
 
 
 def test_uygulama_suresi_ayri_verilir() -> None:

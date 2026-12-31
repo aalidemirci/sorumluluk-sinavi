@@ -25,7 +25,9 @@ from arayuz.pencereler import GorevliDegistirPenceresi, TekDersPenceresi, YukCoz
 from arayuz.sayfalar.temel import Sayfa
 from arayuz.takvim import SurukleBirakTakvim
 from cekirdek.kurallar import GUNLUK_SINAV_TAVANI, oturum_araligi
-from cekirdek.modeller import GorevRolu, IkiAsamaliSayim, PlanParametreleri, PlanTuru
+from cekirdek.modeller import (
+    GorevRolu, IkiAsamaliSayim, PlanParametreleri, PlanTuru, gozcu_yeri,
+)
 from cekirdek.planlayici import PlanlamaBasarisiz, PlanlamaSonucu
 from cekirdek.takvim import gunleri_listele, pencere_adi, tarih_yaz
 from veri import hizmet
@@ -439,10 +441,12 @@ class PlanSayfasi(Sayfa):
         gorevler = plan.oturum_gorevleri(anahtar)
         komisyon = ", ".join(kisiler.get(g.personel_kimligi, "?") for g in gorevler
                              if g.rol is GorevRolu.KOMISYON_UYESI) or "atanmadı"
+        gozculer = [(kisiler.get(g.personel_kimligi, "?"), salonlar.get(g.salon_kimligi, ""))
+                    for g in gorevler if g.rol is GorevRolu.GOZCU]
+        yerler = [salon for _, salon in gozculer]
         gozcu = "\n".join(
-            "  • " + kisiler.get(g.personel_kimligi, "?")
-            + (f" ({salonlar[g.salon_kimligi]})" if g.salon_kimligi in salonlar else "")
-            for g in gorevler if g.rol is GorevRolu.GOZCU) or "  atanmadı"
+            f"  • {ad}" + (f" ({yer})" if (yer := gozcu_yeri(salon, yerler)) else "")
+            for ad, salon in gozculer) or "  atanmadı"
         tur = " (uygulama)" if oturum.oturum_turu.value == "uygulama" else ""
         bitis = oturum_araligi(oturum)[1]
         self.secim_etiketi.setText(

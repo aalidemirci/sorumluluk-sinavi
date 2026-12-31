@@ -127,9 +127,13 @@ BOLUMLER = [
             "(OKY md.58/2-a)",
             "Sınava girecek öğrenci sayısının otuzu aşması ve/veya birden fazla salonda "
             "sınav yapılması hâlinde her sınav salonu için ayrıca bir gözcü öğretmen daha "
-            "görevlendirilir (OKY md.58/2-b). Program bir salona en çok 30 öğrenci koyar ve "
-            "salon başına bir gözcü sayar; ikisi de okul kararıdır. Hangi gözcünün hangi "
-            "salonda olduğu evrakta yazılır.",
+            "görevlendirilir (OKY md.58/2-b). Bu gözcüler OKY md.58/2-a'daki gözcüye eklenir: tek "
+            "salonda 1, iki salonda 3, üç salonda 4 gözcü. Program bir salona en çok 30 öğrenci "
+            "koyar; bu okul kararıdır. Hangi gözcünün hangi salonda olduğu evrakta yazılır; "
+            "“bütün salonlar” yazan, OKY md.58/2-a'daki gözcüdür.",
+            "Önceki sürümle üretilen taslakta birden çok salonlu sınavların bir gözcüsü "
+            "eksiktir; plan yeniden üretilmeden kesinleştirilemez. Kesinleşmiş plan geçerliliğini "
+            "korur, evrakı alınabilir.",
             "Bir sınavda aynı kişiye hem komisyon üyeliği hem gözcülük verilmez; sınav iki "
             "öğretmen ve bir gözcü öğretmenle yapılır (OKY md.58/2-a), aynı sınavdaki iki rol "
             "için ücret de ödenmez (Karar md.12/2-b). Yöneticilere sınav görevi için ücret "

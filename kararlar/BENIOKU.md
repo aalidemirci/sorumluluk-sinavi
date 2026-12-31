@@ -29,3 +29,4 @@ Durum, Bağlam, Karar, Gerekçe, Sonuçlar.
 | [0014](0014-gunluk-sinav-siniri.md) | Günlük sınav sınırı: kısa takvim, mevzuat ölçüsü görünür | Kabul |
 | [0015](0015-guncelleme-denetimi.md) | Yeni sürüm GitHub'dan denetlenir; istek veri taşımaz | Kabul |
 | [0016](0016-arayuz-qt.md) | Arayüz Qt for Python (PySide6) ile yazılır | Kabul |
+| [0017](0017-gozcu-sayisi.md) | Çok salonlu sınavda gözcü sayısı salon sayısı + 1'dir | Kabul |

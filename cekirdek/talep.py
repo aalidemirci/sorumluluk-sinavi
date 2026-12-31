@@ -13,7 +13,8 @@ from hashlib import sha256
 from math import ceil
 
 from .kurallar import (
-    BIRLESTIRME_UST_SINIRI, GUNLUK_SINAV_TAVANI, SALON_OGRENCI_UST_SINIRI, gereken_salon_sayisi,
+    BIRLESTIRME_UST_SINIRI, GUNLUK_SINAV_TAVANI, KOMISYON_UYE_SAYISI, SALON_OGRENCI_UST_SINIRI,
+    gereken_gozcu_sayisi, gereken_salon_sayisi,
 )
 from .metin import siralama_anahtari
 from .modeller import DersAyari, IkiAsamaliSayim, OturumTuru, Salon, SorumlulukKaydi
@@ -54,9 +55,14 @@ class SinavBirimi:
         return len(self.ogrenci_anahtarlari)
 
     @property
+    def gozcu_ihtiyaci(self) -> int:
+        """Oturum başına gözcü; bkz. `gereken_gozcu_sayisi`."""
+        return gereken_gozcu_sayisi(self.ogrenci_sayisi, self.salon_sayisi)
+
+    @property
     def gorevli_ihtiyaci(self) -> int:
-        """Oturum başına 2 komisyon üyesi + salon sayısı kadar gözcü."""
-        return 2 + self.salon_sayisi
+        """Oturum başına komisyon üyeleri + gözcüler."""
+        return KOMISYON_UYE_SAYISI + self.gozcu_ihtiyaci
 
     def sinav_yuku(self, sayim: IkiAsamaliSayim) -> int:
         """Öğrencinin günlük sınav sayacına katkısı."""

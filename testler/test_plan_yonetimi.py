@@ -83,7 +83,7 @@ def test_salonlara_kapasiteyle_orantili_dagitilir() -> None:
     assert sum(adetler) == 59 and all(a <= k for a, k in zip(adetler, [30, 30, 20]))
 
 
-def test_kayitli_planda_salon_kapasitesi_asilmaz(vt, tmp_path: Path) -> None:
+def _iki_salonlu_plan(vt, tmp_path: Path) -> int:
     from testler.test_hizmet import _personel_xlsx
     from testler.yardimci import sorumluluk_csv_yaz
     hizmet.ayarlari_kaydet(vt, AYARLAR)
@@ -95,7 +95,49 @@ def test_kayitli_planda_salon_kapasitesi_asilmaz(vt, tmp_path: Path) -> None:
     hizmet.sorumluluk_onayla(vt, hizmet.sorumluluk_onizle(vt, csv).aktarim_id)
     ders_id = hizmet.dersleri_listele(vt)[0][0]
     hizmet.ders_brans_esle(vt, ders_id, "Matematik", "Zümre kararı")
-    plan_id = hizmet.plan_kaydet(vt, _plan(vt))
+    return hizmet.plan_kaydet(vt, _plan(vt))
+
+
+def _eski_surum_gozcusune_indir(vt, plan_id: int) -> None:
+    """Planı önceki sürümün yazdığı hâle getirir: bütün salonlara bakan gözcü yoktur."""
+    with vt.baglan() as b:
+        silinen = b.execute("DELETE FROM gorevlendirme WHERE rol='gozcu' AND salon_id IS NULL"
+                            " AND oturum_id IN (SELECT id FROM oturum WHERE plan_id=?)",
+                            (plan_id,)).rowcount
+    assert silinen == 1
+
+
+def test_eski_taslak_yeniden_uretilmeden_kesinlesmez(vt, tmp_path: Path) -> None:
+    """OKY md.58/2-a, 2-b (karar 0017): iki salonda iki gözcü artık eksiktir."""
+    plan_id = _iki_salonlu_plan(vt, tmp_path)
+    _eski_surum_gozcusune_indir(vt, plan_id)
+    with pytest.raises(HizmetHatasi, match="Planı yeniden üretin"):
+        hizmet.plan_kesinlestir(vt, plan_id, "Uydurma 1")
+    yeni_id = hizmet.plan_kaydet(vt, _plan(vt))
+    hizmet.plan_kesinlestir(vt, yeni_id, "Uydurma 1")
+
+
+def test_eski_kesin_planin_evraki_ve_gorevli_degisikligi_surer(vt, tmp_path: Path) -> None:
+    """Karar 0017: kural değişikliği imzalanmış planı kullanılmaz hâle getirmez."""
+    from evrak import uretici
+    plan_id = _iki_salonlu_plan(vt, tmp_path)
+    hizmet.plan_kesinlestir(vt, plan_id, "Uydurma 1")
+    _eski_surum_gozcusune_indir(vt, plan_id)
+    uretici.gorevlendirme_cizelgesi(vt, plan_id, tmp_path / "cizelge.docx")
+    assert (tmp_path / "cizelge.docx").exists()
+    plan, _ = hizmet.plan_yukle(vt, plan_id)
+    oturum = plan.oturumlar[0]
+    gozcu = next(g for g in plan.oturum_gorevleri(oturum.anahtar) if g.rol is GorevRolu.GOZCU)
+    aday = next(a for a in hizmet.gorevli_adaylari(vt, plan, oturum.anahtar, GorevRolu.GOZCU,
+                                                   gozcu.personel_kimligi) if a["uygun_mu"])
+    sonuc = hizmet.kesin_plan_gorevli_degistir(vt, plan_id, oturum.anahtar,
+                                               gozcu.personel_kimligi, aday["kimlik"],
+                                               "Uydurma 2", "Başka görevde")
+    assert sonuc.uygulandi, sonuc.mesaj()
+
+
+def test_kayitli_planda_salon_kapasitesi_asilmaz(vt, tmp_path: Path) -> None:
+    plan_id = _iki_salonlu_plan(vt, tmp_path)
     with vt.baglan() as b:
         dagilim = dict(b.execute(
             "SELECT s.ad, count(*) FROM v_oturum_ogrenci oo JOIN v_salon s ON s.id=oo.salon_id"
@@ -107,6 +149,9 @@ def test_kayitli_planda_salon_kapasitesi_asilmaz(vt, tmp_path: Path) -> None:
             (plan_id,)).fetchone()[0]
     assert dagilim == {"Büyük": 27, "Küçük": 8}
     assert gozcu_salonu == 2
+    # OKY md.58/2-a'daki üçüncü gözcü bütün salonlar içindir; evrakta yeri yazar.
+    yerler = [g[3] for g in hizmet.plan_oturumlari(vt, plan_id)[0]["gorevliler"] if g[1] == "gozcu"]
+    assert yerler == ["Büyük", "Küçük", "bütün salonlar"]
 
 
 # ================================================= iki aşamalı dersi taşıma
