@@ -66,7 +66,8 @@ YEREL = {
 DAYANAKLAR: dict[tuple[str, str], tuple[str, ...]] = {
     (OKY, "45/1-ç"): ("Zorunlu hâller dışında yazılı sınav süresi bir ders saatini aşamaz",),
     (OKY, "45/1-f"): (
-        "şekli, sayısı ve süresi eğitim kurumu sınıf/alan zümreleri tarafından belirlenir",),
+        "şekli, sayısı ve süresi eğitim kurumu sınıf/alan zümreleri tarafından belirlenir. "
+        "Okul müdürünün onayına bağlı olarak uygulanır",),
     (OKY, "49"): ("sınav sonuçlarına, sonuçların ilanını takip eden 5 işgünü içerisinde yazılı "
                   "olarak okul yönetimine itirazda bulunabilir",),
     (OKY, "58"): ("Sınav tarihleri ve görevlendirilecek öğretmenler okul müdürlüğünce belirlenir",),

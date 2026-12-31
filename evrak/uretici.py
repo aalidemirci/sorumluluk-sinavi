@@ -166,7 +166,7 @@ def sinav_programi(vt: Veritabani, plan_id: int, hedef: Path,
         "Sınav tarihleri OKY md.58/2-a uyarınca dönem pencereleri içinde belirlenmiştir"
         + (" (tek ders sınavı: OKY md.58/6, takip eden hafta)" if _tek_ders_mi(plan) else "")
         + ". Yazılı sınav süresi ÖDY md.5/1-l gereği bir ders saatini aşmaz; uygulamalı "
-        "sınavın süresini zümre belirler (OKY md.45/1-f). " + ALTBILGI_NOTU)
+        "sınavın süresini zümre belirler, okul müdürü onaylar (OKY md.45/1-f). " + ALTBILGI_NOTU)
     b.imza_blogu(_imzalar(kurum))
     return b.kaydet(hedef)
 

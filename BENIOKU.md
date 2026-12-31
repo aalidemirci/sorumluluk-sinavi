@@ -162,7 +162,7 @@ Plan üretmeden önce şunlar sorulur:
 - **Öğrenci günlük sınav sınırı** (varsayılan 2, en çok 3 — ÖDY md.5/1-k).
 - **Yazılı + uygulama tek mi ayrı mı sayılsın?** Tek sayılırsa iki aşamalı
   dersin iki oturumu öğrencinin günlük sayacına bir sınav olarak girer.
-- **Uygulama sınavının süresi** (zümre kararı; OKY md.45/1-f).
+- **Uygulama sınavının süresi** (zümre kararı ve müdür onayı; OKY md.45/1-f).
 - **Oturum saatleri:** sınavların gün içinde başlayabileceği saatler.
 
 Gün sayısı otomatik seçilir: öğrencilerin çoğunluğunun sığdığı en kısa program

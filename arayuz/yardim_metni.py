@@ -107,9 +107,9 @@ BOLUMLER = [
             "günlere sınav koymaz; başvurudaki 5 iş günü ile evrak teslim süresini "
             "hesaplarken bu günleri iş günü saymaz.",
             "Zorunlu hâller dışında yazılı sınav süresi bir ders saatini aşamaz (ÖDY md.5/1-l). "
-            "Uygulamalı sınavın süresini zümre belirler (OKY md.45/1-f); plan ekranında ayrıca "
-            "girilir. Süre bir sonraki oturum saatine taşıyorsa program o saati de bu sınava "
-            "ayırır: öğrencisi, görevlileri ve salonu uygulama bitene kadar başka sınava "
+            "Uygulamalı sınavın süresini zümre belirler, okul müdürü onaylar "
+            "(OKY md.45/1-f); plan ekranında ayrıca girilir. Süre bir sonraki oturum saatine "
+            "taşıyorsa program o saati de bu sınava ayırır: öğrencisi, görevlileri ve salonu uygulama bitene kadar başka sınava "
             "verilmez; takvimdeki kartta bitiş saati yazar.",
             "Bir günde yapılacak yazılı ve uygulamalı sınavların sayısının ikiyi geçmemesi "
             "esastır; zorunlu hâllerde bir sınav daha yapılabilir (ÖDY md.5/1-k). Program "

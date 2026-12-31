@@ -203,8 +203,8 @@ class PlanParametreleri:
     )
     oturum_suresi_dakika: int = 40  # ÖDY md.5/1-l: yazılı sınav bir ders saatini aşamaz
     hedef_gun_sayisi: int | None = None  # None ise yükten otomatik belirlenir
-    # Uygulamalı sınavın süresini zümre belirler (OKY md.45/1-f, ÖDY md.5/1-ğ);
-    # yazılı sınavın bir ders saati sınırı ona uygulanmaz.
+    # Uygulamalı sınavın süresini zümre belirler, okul müdürü onaylar
+    # (OKY md.45/1-f, ÖDY md.5/1-ğ); yazılı sınavın bir ders saati sınırı ona uygulanmaz.
     uygulama_suresi_dakika: int = 40
     plan_turu: PlanTuru = PlanTuru.OLAGAN
 
