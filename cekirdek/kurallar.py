@@ -128,10 +128,11 @@ KURALLAR: dict[str, KuralTanimi] = {t.kimlik: t for t in (
        "birden fazla salon kullanılırsa her sınav salonu için ayrıca bir gözcü öğretmen daha "
        "görevlendirilir (2-b): iki salonda üç, üç salonda dört gözcü. Öğrenci sayısı ayrılan "
        "salonların kapasitesini aşarsa uyarı verilir: kapasite okulun kaydıdır, mevzuat ölçü koymaz."),
-    _k("SP-04", "Düzey birleştirme", "OKY md.58/2-c (Ek cümle:RG-8/9/2023-32303)", Ciddiyet.ENGEL,
+    _k("SP-04", "Düzey birleştirme", "OKY md.58/2-c (Ek cümle:RG-8/9/2023-32303) + okul kararı",
+       Ciddiyet.ENGEL,
        "Farklı sınıflardaki aynı dersin öğrenci sayısı toplamda otuzu aşmıyorsa sınavlar "
-       "birleştirilebilir. Aynı öğrenci aynı dersin iki düzeyinden sorumluysa birleştirilemez, "
-       "ayrı ayrı sınava alınır."),
+       "birleştirilebilir. Aynı öğrenci dersin iki düzeyinden sorumluysa ayrı ayrı sınava "
+       "alınır. Ortak öğrencisi olan düzeylerin hiç birleştirilmemesi okul kararıdır."),
     _k("SP-05", "Hafta sonu ve müdür onayı", "OKY md.58/2-ç + okul uygulaması", Ciddiyet.ENGEL,
        "Sınavlar dersleri aksatmayacak şekilde hafta içinde planlanır; gerektiğinde cumartesi "
        "ve pazar günlerinde de yapılabilir. Sınav tarihleri ve görevliler okul müdürlüğünce "

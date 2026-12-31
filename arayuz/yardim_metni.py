@@ -159,8 +159,11 @@ BOLUMLER = [
         [
             "Farklı sınıflardaki aynı dersin öğrenci sayısının toplamda otuzu aşmaması "
             "hâlinde bu öğrencilerin sınavları birleştirilerek tek komisyonla yapılabilir. "
-            "Aynı öğrenci aynı dersin iki düzeyinden sorumluysa birleştirilemez, ayrı ayrı "
-            "sınava alınır. (OKY md.58/2-c)",
+            "Birleştirilen sınavda aynı öğrenci dersin iki düzeyinden sorumluysa bu derslerden "
+            "ayrı ayrı sınava alınır. (OKY md.58/2-c)",
+            "Program, ortak öğrencisi olan düzeyleri hiç birleştirmez; her düzeye ayrı sınav "
+            "koyar. Bu okul kararıdır: mevzuat yalnız ortak öğrencinin ayrı ayrı sınava "
+            "alınmasını ister.",
             "Türk dili ve edebiyatı ile yabancı dil derslerinin sorumluluk sınavları yazılı "
             "ve uygulamalı olarak iki aşamada yapılır; yazılı ve uygulama için ayrı komisyon "
             "kurulur, komisyonların aynı üyelerden oluşturulması esastır. Yazılı ve uygulama "

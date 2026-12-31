@@ -230,8 +230,8 @@ def gorevlendirme_cizelgesi(vt: Veritabani, plan_id: int, hedef: Path) -> str:
         "sınavda bir gözcü öğretmen bulunur, öğrenci sayısı otuzu aşarsa ve/veya birden fazla "
         "salon kullanılırsa her sınav salonu için ayrıca bir gözcü öğretmen daha görevlendirilir "
         "(OKY md.58/2-a, 2-b). Farklı sınıflardaki aynı dersin öğrenci sayısı toplamda otuzu "
-        "aşmıyorsa sınavlar birleştirilerek tek komisyonla yapılabilir (OKY md.58/2-c). Bir sınavda aynı kişiye "
-        "hem komisyon üyeliği hem gözcülük verilmez ve yöneticilere sınav görevi için ücret "
+        "aşmıyorsa sınavlar birleştirilerek tek komisyonla yapılabilir (OKY md.58/2-c). Bir "
+        "sınavda aynı kişiye hem komisyon üyeliği hem gözcülük verilmez ve yöneticilere sınav görevi için ücret "
         "ödenmez (Karar md.12/2-b, 2-c). " + ALTBILGI_NOTU)
 
     b.imza_blogu(_imzalar(kurum))

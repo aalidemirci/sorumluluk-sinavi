@@ -71,6 +71,10 @@ derlenir.
 - Uygulamalı sınavın süresini yalnız zümrenin belirlediği yazıyordu; yardım,
   kural listesi, plan ekranı ve sınav programı evrakına okul müdürünün onayı
   eklendi (OKY md.45/1-f). Program bu onayı sormaz, yalnız hatırlatır.
+- Ortak öğrencisi olan düzeylerin birleştirilmemesi mevzuat hükmü gibi
+  yazılmıştı; yardımda ve kural listesinde okul kararı olduğu belirtildi (OKY
+  md.58/2-c yalnız o öğrencinin ayrı ayrı sınava alınmasını ister). Planlama
+  değişmedi.
 - KURULUM.md'deki "denemeyi ayrı bir klasörde yapmak" komutu PowerShell'de
   etkisizdi ve hata da vermiyordu; deneme gerçek veride açılırdı. Komut
   düzeltildi. BENIOKU, KURULUM ve PLAN'daki eskimiş bilgiler güncellendi.
