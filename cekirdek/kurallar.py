@@ -152,8 +152,9 @@ KURALLAR: dict[str, KuralTanimi] = {t.kimlik: t for t in (
        "şartını sağlıyorsa müdür onayıyla plana eklenir; mevzuat bu hâlde takdir tanımaz."),
     _k("SP-08", "Tatil günü", "2429 sayılı Ulusal Bayram ve Genel Tatiller Hakkında Kanun; "
        "idari izin kararları", Ciddiyet.ENGEL,
-       "Resmî tatil ve idari izin günlerinde sınav yapılmaz. Tatil günleri Kurum Ayarları "
-       "ekranından girilir; plan günleri ve iş günü hesapları bu listeyi kullanır."),
+       "Resmî tatil ve idari izin günlerinde sınav yapılmaz. Resmî tatil cuma akşamı biterse "
+       "izleyen cumartesi de tatildir (2429 sayılı Kanun md.2, (D) bendi). Tatil günleri "
+       "Kurum Ayarları ekranından girilir; plan günleri ve iş günü hesapları bu listeyi kullanır."),
     _k("SP-09", "Öğretmenin müsait olmadığı saat", "OKY md.58/2-ç + okul kaydı", Ciddiyet.ENGEL,
        "Sınavlar dersleri aksatmayacak şekilde planlanır. Öğretmen listesinde dersi, izni ya "
        "da başka görevi nedeniyle müsait olmadığı işaretlenen saatte öğretmene sınav görevi "
@@ -432,7 +433,7 @@ def _sp08_tatil(plan: Plan, baglam: DogrulamaBaglami) -> list[Ihlal]:
     return [
         ihlal("SP-08", o.anahtar,
               f"{o.ders_adi} sınavı {o.tarih.strftime('%d.%m.%Y')} tarihinde; bu gün tatil "
-              "olarak işaretli.")
+              "ya da idari izin günüdür.")
         for o in plan.oturumlar if o.tarih in baglam.tatiller
     ]
 

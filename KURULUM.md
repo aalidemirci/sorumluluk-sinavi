@@ -165,7 +165,7 @@ Soldaki adımlar sırayla tamamlanmalıdır; her adım bir sonrakinin girdisidir
    pencereleri (Eylül/Şubat/Haziran) bu tarihlerden hesaplanır ve ekranın
    altında gösterilir. Evrak anteti (boşsa ilçeden türetilir) ile düzenleyenin
    adı ve unvanı da buradadır. Aynı ekranda **tatil ve idari izin günlerini**
-   girin ve **Yedek al** düğmesiyle veritabanını yedekleyin.
+   türünü seçerek girin ve **Yedek al** düğmesiyle veritabanını yedekleyin.
 2. **Öğretmen Listesi** — e-Okul'dan `OOK01001R1` raporunu alın (aşağıdaki
    indirme yönergesine uyun). Önce **önizleme** açılır; onaylamadan hiçbir
    kayıt değişmez. Branş havuzu bu rapordan kurulur. Rapora yansımamış bir

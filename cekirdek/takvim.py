@@ -28,6 +28,17 @@ def pencere_adi(kod: str) -> str:
     return PENCERE_ADLARI.get(kod, kod)
 
 
+def izleyen_cumartesiler(resmi_tatiller: Tatiller) -> frozenset[date]:
+    """Cuma günü biten resmî tatili izleyen cumartesiler.
+
+    2429 sayılı Kanun md.2, (D) bendi: “Cuma günü akşamı sona erdiğinde müteakip
+    Cumartesi gününün tamamı tatil yapılır.” Yalnız o Kanundaki günler verilir;
+    idari izin cumartesiyi kapatmaz. Hafta sonu kapalıyken etkisi yoktur, açık
+    olduğunda plan bu güne sınav koymamalıdır.
+    """
+    return frozenset(gun + timedelta(days=1) for gun in resmi_tatiller if gun.weekday() == 4)
+
+
 def is_gunu_mu(gun: date, tatiller: Tatiller = frozenset()) -> bool:
     return gun.weekday() < 5 and gun not in tatiller
 

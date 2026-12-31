@@ -19,6 +19,7 @@ OKY = "ortaogretim-kurumlari-yonetmeligi.md"
 ODY = "meb-olcme-ve-degerlendirme-yonetmeligi.md"
 EKDERS = "meb-yonetici-ve-ogretmenlerinin-ders-ve-ek-ders-saatlerine-iliskin-karar.md"
 RYY = "resmi-yazismalarda-uygulanacak-usul-ve-esaslar-hakkinda-yonetmelik.md"
+TATIL = "2429-ulusal-bayram-ve-genel-tatiller-hakkinda-kanun.md"
 TS7 = "7-donem-toplu-sozlesme-egitim-hizmet-kolu.md"
 TS8 = "8-donem-toplu-sozlesme-egitim-hizmet-kolu.md"
 
@@ -64,6 +65,9 @@ YEREL = {
 # birebir alıntı. Atfın dayandığı cümle yazılır; hüküm değişir ya da bent kayarsa
 # alıntı tutmaz ve test düşer. Boşluk ve tırnak işareti karşılaştırmaya girmez.
 DAYANAKLAR: dict[tuple[str, str], tuple[str, ...]] = {
+    # Bent "2/D" diye yazılmaz: denetçi onu "59/A" gibi ek madde numarası sanır.
+    (TATIL, "2"): ("Cuma günü akşamı sona erdiğinde müteakip Cumartesi gününün tamamı tatil "
+                   "yapılır",),
     (OKY, "45/1-ç"): ("Zorunlu hâller dışında yazılı sınav süresi bir ders saatini aşamaz",),
     (OKY, "45/1-f"): (
         "şekli, sayısı ve süresi eğitim kurumu sınıf/alan zümreleri tarafından belirlenir. "
