@@ -141,8 +141,12 @@ def test_adi_yazilmamis_atif_yok() -> None:
     ("OKY md.58/2-d", []),
     ("ÖDY md.5/1-k", []),
 ])
-def test_denetci_kasitli_hatayi_yakalar(tmp_path: Path, metin: str, beklenen: list[str]) -> None:
+def test_denetci_kasitli_hatayi_yakalar(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                        metin: str, beklenen: list[str]) -> None:
     """Kilidin kendisi sınanır: yanlış atıf HATA verir, doğru atıf vermez."""
+    # Denetçi belge yolunu depo köküne göre yazar; Windows'ta geçici klasör başka
+    # sürücüdeyse (GitHub koşucusu: depo D:, geçici C:) göreli yol hesaplanamaz.
+    monkeypatch.setattr(MA, "PROJE", str(tmp_path))
     belge = tmp_path / "deneme.md"
     belge.write_text(f"Dayanak: {metin} uyarınca.\n", encoding="utf-8")
     assert [b["atif"] for b in MA.denetle(str(belge))["bulgu"] if b["duzey"] == "HATA"] == beklenen
