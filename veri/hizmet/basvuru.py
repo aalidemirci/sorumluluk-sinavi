@@ -14,14 +14,15 @@ from .ortak import HizmetHatasi, ayarlari_getir, ogretim_yili, pencereleri_getir
 from .plan_kayitlari import son_plani_getir
 
 
-# ================================================= başvuru kapısı (md.58/2-d)
+# ================================================= başvuru kapısı (OKY md.58/2-d)
 
 # Okulun duyuruyu pencereden kaç gün önce yayımlaması gerektiği. Mevzuatta
 # böyle bir süre YOKTUR; bu okul uygulamasıdır ve uyarı üretir, engellemez.
 DUYURU_ONCE_GUN = 15
 
-# Mevzuattaki tek bağlayıcı süre: başvuru, sınav tarihinden en az bu kadar
-# iş günü önce yapılmış olmalıdır (OKY md.58/2-d).
+# Mevzuattaki tek bağlayıcı süre. OKY md.58/2-d: “yazılı taleplerini kayıtlı
+# oldukları okul müdürlüğüne sınav tarihinden 5 iş günü öncesine kadar
+# bildirmeleri hâlinde sorumluluk sınavı planına dâhil edilir.”
 BASVURU_IS_GUNU = 5
 
 # Liste tazeliği hatırlatması yalnız bu pencerelerde anlamlıdır: Eylül planı
@@ -129,7 +130,7 @@ def duyuru_getir(vt: Veritabani, pencere_kodu: str) -> dict | None:
 
 def ogrenci_bayrak_guncelle(vt: Veritabani, ogrenci_id: int, mezun_olamayan: bool,
                             devamsizlik_tebligati: bool) -> None:
-    """md.58/2-d'deki iki grubu işaretler.
+    """OKY md.58/2-d'deki iki grubu işaretler.
 
     OOK12001R010 bu ayrımı taşımadığı için işaretleme elle yapılır. Bayrak
     öğrenciye aittir ve öğretim yılı boyunca kalır; başvuru ise pencere başına
@@ -149,7 +150,7 @@ def ogrenci_bayrak_guncelle(vt: Veritabani, ogrenci_id: int, mezun_olamayan: boo
 def ogrenci_bayraklarini_toplu_guncelle(vt: Veritabani, ogrenci_idleri: list[int], *,
                                         mezun_olamayan: bool | None = None,
                                         devamsizlik_tebligati: bool | None = None) -> int:
-    """Birden çok öğrencinin md.58/2-d işaretini tek işlemde değiştirir.
+    """Birden çok öğrencinin OKY md.58/2-d işaretini tek işlemde değiştirir.
 
     Verilmeyen (None) bayrağa dokunulmaz: tek bayrağı topluca değiştiren
     kullanıcı öbür bayrağı sessizce silmemeli (eski tek kayıtlı ekranın hatası
@@ -235,7 +236,7 @@ def numara_listesini_coz(vt: Veritabani, metin: str) -> list[dict]:
 
 
 def eski_yildan_isaretler(vt: Veritabani) -> list[dict]:
-    """Önceki öğretim yılında konmuş md.58/2-d işaretleri.
+    """Önceki öğretim yılında konmuş OKY md.58/2-d işaretleri.
 
     Devamsızlık tebligatı o yılın durumudur; eski yılın işareti sessizce
     taşınırsa öğrenci yeni yılda da başvurusuz plan dışı kalır. İşaret
@@ -294,8 +295,9 @@ def basvuru_kaydet(vt: Veritabani, ogrenci_id: int, pencere_kodu: str, durum: st
         if gec and not mudur_onay_no.strip():
             raise HizmetHatasi(
                 "Son günden sonra alınan başvurunun plana eklenmesi müdür onayına bağlıdır. "
-                "Mevzuat 'bildirmeleri hâlinde plana dâhil edilir' der; okulun ilan ettiği "
-                "son gün iç düzenlemedir ve bu hakkı ortadan kaldırmaz (OKY md.58/2-d).")
+                "Mevzuat 'bildirmeleri hâlinde sorumluluk sınavı planına dâhil edilir' der; "
+                "okulun ilan ettiği son gün iç düzenlemedir ve bu hakkı ortadan kaldırmaz "
+                "(OKY md.58/2-d).")
         if gec:
             _gec_basvuru_suresini_denetle(vt, ogrenci_id, pencere_kodu, basvuru_tarihi)
     with vt.baglan() as b:

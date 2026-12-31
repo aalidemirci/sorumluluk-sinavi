@@ -28,6 +28,11 @@ değişiklik yanlıştır.
 4. **Mevzuat dayanağı yazılır.** Bir kural ekliyorsanız hangi maddeye
    dayandığı kodda ve testte geçer (ör. `OKY md.58/2-d`). Dayanağı olmayan
    kural eklenmez.
+   Metinler `docs/mevzuat/`tadır; atfa mevzuatın adı ya da kısaltması yazılır,
+   hükümden birebir alıntısı `araclar/mevzuat/mevzuat_proje.py::DAYANAKLAR`a
+   eklenir. Kilit `testler/test_mevzuat_atiflari.py`; denetim
+   `mevzuat_atif.py --hepsi --uyari`. O klasördeki öbür dört dosya evrakmotoru
+   kopyasıdır, burada değiştirilmez. HATA istisnayla susturulmaz, atıf düzeltilir.
 5. **Gerçek kişi verisi depoya girmez.** Ayrıntı aşağıda.
 
 ## Katmanlar

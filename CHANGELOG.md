@@ -30,6 +30,10 @@ derlenir.
 
 ## [Yayımlanmamış]
 
+### Eklendi
+- Geliştirme: mevzuat metinleri `docs/mevzuat/` altına alındı; ekrandaki,
+  evraktaki ve belgelerdeki her atıf bu metinlere karşı testle denetleniyor.
+
 ### Düzeltildi
 - Plan ekranındaki kural denetimi tablosunda fareyle bir satırın üzerine
   gelince hata oluşuyor, açıklama ve mevzuat dayanağı görünmüyordu.
@@ -49,6 +53,10 @@ derlenir.
 - Yardım ekranında dinleme ve konuşma becerilerinin dayanağı ÖDY md.5/1-ı olarak
   düzeltildi (md.5/1-ğ yazıyordu), ÖDY'nin 14.11.2026 değişikliği eklendi,
   denetim izinin tuttuğu bilgiler tam yazıldı.
+- Yardım ekranında OKY'nin son değişikliği RG 03.07.2026/33299 olarak düzeltildi
+  (22.02.2025/32821 yazıyordu; sorumluluk sınavı hükümleri değişmedi). OKY
+  md.58/2-b ve md.58/2-d'den yapılan alıntılar hükmün metniyle birebir aynı
+  oldu; adı yazılmadan anılan maddelere mevzuatın adı eklendi.
 - KURULUM.md'deki "denemeyi ayrı bir klasörde yapmak" komutu PowerShell'de
   etkisizdi ve hata da vermiyordu; deneme gerçek veride açılırdı. Komut
   düzeltildi. BENIOKU, KURULUM ve PLAN'daki eskimiş bilgiler güncellendi.

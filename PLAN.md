@@ -100,8 +100,8 @@ Pardus kurulumu ya da takvim bekliyor.
       görevlerde uygulanmıyor; 01.01.2028 sonrası görevler için yeni metne
       bakılacak (bkz. `kararlar/0013`). Aynı metinde yabancı dil yazılı ve
       sözlü komisyon üyeliklerinin ayrı değerlendirilmesi hükmü (7. ve 8.
-      Dönemde md.17) de aranmalı; madde numarası ya da hüküm değişirse EK-05
-      dayanağı, yardım metni ve görev sayacı raporunun notu güncellenir.
+      Dönemde hizmet kolu md.17) de aranmalı; madde numarası ya da hüküm değişirse
+      EK-05 dayanağı, yardım metni ve görev sayacı raporunun notu güncellenir.
 
 ## Bilinen borçlar
 

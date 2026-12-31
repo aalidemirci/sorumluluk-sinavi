@@ -59,7 +59,7 @@ BOLUMLER = [
         "Kısaltmalar ve dayanaklar",
         [
             "• OKY — Millî Eğitim Bakanlığı Ortaöğretim Kurumları Yönetmeliği "
-            "(RG 07.09.2013/28758; son değişiklik RG 22.02.2025/32821).",
+            "(RG 07.09.2013/28758; son değişiklik RG 03.07.2026/33299).",
             "• ÖDY — Millî Eğitim Bakanlığı Ölçme ve Değerlendirme Yönetmeliği "
             "(RG 09.09.2023/32304; son değişiklik RG 14.11.2026/33430).",
             "• Karar — Millî Eğitim Bakanlığı Yönetici ve Öğretmenlerinin Ders ve Ek Ders "
@@ -203,10 +203,10 @@ BOLUMLER = [
             "ettiğinde program bu günün, pencerenin en erken gününden en az 5 iş günü önce "
             "olmasını arar; böylece son güne kadar başvuran herkes kendi sınav tarihinden "
             "5 iş günü önce başvurmuş olur. Tatil günleri iş günü sayılmaz.",
-            "Son günü kaçıran başvuru reddedilemez. Mevzuat “bildirmeleri hâlinde plana "
-            "dâhil edilir” der; okulun ilan ettiği son gün iç düzenlemedir ve bu hakkı "
-            "ortadan kaldırmaz. Böyle bir başvuru, fiilî sınav tarihinden en az 5 iş günü "
-            "önce yapılmışsa müdür onayıyla plana eklenir.",
+            "Son günü kaçıran başvuru reddedilemez. Mevzuat “bildirmeleri hâlinde "
+            "sorumluluk sınavı planına dâhil edilir” der (OKY md.58/2-d); okulun ilan ettiği "
+            "son gün iç düzenlemedir ve bu hakkı ortadan kaldırmaz. Böyle bir başvuru, fiilî "
+            "sınav tarihinden en az 5 iş günü önce yapılmışsa müdür onayıyla plana eklenir.",
             "Duyurunun pencereden 15 gün önce yayımlanması okul uygulamasıdır; mevzuatta "
             "duyuru süresi yoktur. Program geç duyuruda uyarır ama engellemez.",
             "Başvuru adımından iki belge üretilir: web sayfasında yayımlanacak başvuru "
@@ -314,8 +314,8 @@ BOLUMLER = [
         [
             "Evrak Resmî Yazışma Yönetmeliği'ne göre düzenlenir: A4, Times New Roman 12 "
             "punto (tablolarda gerektiğinde 9 puntoya kadar), üst, sol ve sağda 1,5 cm boşluk, "
-            "\"T.C. / İDARE ADI / Birim adı\" başlığı (md.6, 7, 8, 10). Renk kullanılmaz; "
-            "evrak siyah-beyaz yazıcıdan çıkar.",
+            "\"T.C. / İDARE ADI / Birim adı\" başlığı (Resmî Yazışma Yönetmeliği md.6, 7, 8, "
+            "10). Renk kullanılmaz; evrak siyah-beyaz yazıcıdan çıkar.",
             "Başlığın ikinci satırı ilçe okulunda \"… KAYMAKAMLIĞI\", merkez ilçede "
             "\"… VALİLİĞİ\"dir; Kurum Ayarları'ndan değiştirilebilir. İmza bloğunda "
             "düzenleyenin adı ve unvanı ile müdürün OLUR'u (tarih satırı ve \"Okul Müdürü\" "

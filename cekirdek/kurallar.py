@@ -26,29 +26,34 @@ from .modeller import (
 from .metin import esitle, siralama_anahtari
 
 
-# OKY md.58/2-c: farklı sınıflardaki aynı dersin öğrenci sayısı toplamda
-# otuzu aşmıyorsa sınavlar birleştirilerek tek komisyonla yapılabilir.
+# Mevzuattan gelen sayıların yanında hükmün birebir alıntısı “…” içinde durur;
+# testler/test_mevzuat_atiflari.py alıntıyı docs/mevzuat/ metninde arar.
+
+# OKY md.58/2-c: “Farklı sınıflardaki aynı dersin öğrenci sayısının toplamda
+# otuzu aşmaması hâlinde bu öğrencilerin sınavları birleştirilerek tek komisyon
+# marifetiyle de yapılabilir.”
 BIRLESTIRME_UST_SINIRI = 30
 
 # Bir salona konan en çok öğrenci. Bu bir OKUL KARARIDIR, mevzuat salon
-# kapasitesi koymaz: OKY md.58/2-b yalnız "öğrenci sayısının otuzu aşması
+# kapasitesi koymaz: OKY md.58/2-b yalnız “öğrenci sayısının otuzu aşması
 # ve/veya birden fazla salonda sınav yapılması hâlinde her sınav salonu için
-# ayrıca bir gözcü" ister. Program otuzu aşan sınavı salonlara böler ve salon
-# başına bir gözcü sayar.
+# ayrıca bir gözcü öğretmen daha” ister. Program otuzu aşan sınavı salonlara
+# böler ve salon başına bir gözcü sayar.
 SALON_OGRENCI_UST_SINIRI = 30
 
-# OKY md.58/2-a: iki sınav öğretmeni (en az biri alan öğretmeni).
+# OKY md.58/2-a: “iki alan öğretmeni, bulunmaması hâlinde biri alan öğretmeni
+# olmak üzere iki öğretmen”.
 KOMISYON_UYE_SAYISI = 2
 
-# ÖDY md.5/1-k: bir günde yapılacak yazılı ve uygulamalı sınavların sayısının
-# ikiyi geçmemesi esastır; zorunlu hâllerde bir sınav daha yapılabilir. Esas
-# aşılırsa uyarı, tavan aşılırsa engel üretilir. Program sınırı öğrenci
-# başına uygular.
+# ÖDY md.5/1-k: “Bir sınıfta bir günde yapılacak yazılı ve uygulamalı
+# sınavların sayısının ikiyi geçmemesi esastır. Ancak zorunlu hâllerde bir
+# sınav daha yapılabilir.” Esas aşılırsa uyarı, tavan aşılırsa engel
+# üretilir. Program sınırı öğrenci başına uygular.
 GUNLUK_SINAV_ESASI = 2
 GUNLUK_SINAV_TAVANI = 3
 
-# Karar md.12/2-a: bir öğretim yılında bir kişiye 12'den fazla komisyon
-# üyeliği ve 15'ten fazla gözcülük için ücret ödenmez.
+# Karar md.12/2-a: “Bir öğretim yılında bir kişiye 12'den fazla sınav komisyon
+# üyeliği ve 15'ten fazla sınav gözcülüğü görevleri” için ücret ödenmez.
 YILLIK_KOMISYON_SINIRI = 12
 YILLIK_GOZCU_SINIRI = 15
 
@@ -72,8 +77,8 @@ class SinirAskisi:
 SINIR_ASKILARI: tuple[SinirAskisi, ...] = (
     # Hizmet kolu hükümleri Hakem Kurulu kararı değil ÇSGB tebliği olarak
     # yayımlanır; iki dönemde de madde başlığı "Sınav komisyon üyeliği ve sınav
-    # gözcülüğü", metin harfi harfine aynıdır. Uygulama aralığı her tebliğin
-    # Birinci Kısım md.3/1'indedir. 03.10.2026'da RG görüntüsünden okundu.
+    # gözcülüğü", metin harfi harfine aynıdır (docs/mevzuat/*-donem-toplu-
+    # sozlesme-*.md). Uygulama aralığı her tebliğin Birinci Kısım md.3/1'indedir.
     SinirAskisi(date(2024, 1, 1), date(2025, 12, 31),
                 "7. Dönem Toplu Sözleşme (RG 03.09.2023/32298), Eğitim, Öğretim ve Bilim "
                 "Hizmet Kolu md.4"),
@@ -118,8 +123,8 @@ KURALLAR: dict[str, KuralTanimi] = {t.kimlik: t for t in (
     _k("SP-03", "Gözcü sayısı = salon sayısı", "OKY md.58/2-b + okul kararı", Ciddiyet.ENGEL,
        "Öğrenci sayısının otuzu aşması ve/veya birden fazla salon kullanılması hâlinde her "
        "sınav salonu için bir gözcü görevlendirilir. Salon başına bir gözcü sayılması okul "
-       "kararıdır; mevzuat 'ayrıca bir gözcü daha' der. Öğrenci sayısı ayrılan salonların "
-       "kapasitesini aşarsa uyarı verilir: kapasite okulun kaydıdır, mevzuat ölçü koymaz."),
+       "kararıdır; mevzuat 'ayrıca bir gözcü öğretmen daha' der. Öğrenci sayısı ayrılan "
+       "salonların kapasitesini aşarsa uyarı verilir: kapasite okulun kaydıdır, mevzuat ölçü koymaz."),
     _k("SP-04", "Düzey birleştirme", "OKY md.58/2-c (Ek cümle:RG-8/9/2023-32303)", Ciddiyet.ENGEL,
        "Farklı sınıflardaki aynı dersin öğrenci sayısı toplamda otuzu aşmıyorsa sınavlar "
        "birleştirilebilir. Aynı öğrenci aynı dersin iki düzeyinden sorumluysa birleştirilemez, "

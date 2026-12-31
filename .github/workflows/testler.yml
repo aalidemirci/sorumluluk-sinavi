@@ -13,16 +13,17 @@
 
 name: Testler
 
-# paths-ignore: yalnız belge değiştiren itmelerde koşmaz. Listeye kod, test,
-# `.gitignore` ya da iş akışı dosyaları GİRMEZ — `.gitignore` değişikliği
-# test_gizlilik.py'yi doğrudan ilgilendirir.
+# paths-ignore: yalnız lisans metni değiştiren itmelerde koşmaz. Listeye kod,
+# test, `.gitignore`, iş akışı ya da `.md` dosyaları GİRMEZ — `.gitignore`
+# değişikliği test_gizlilik.py'yi, belge ve `docs/mevzuat/` değişikliği
+# test_mevzuat_atiflari.py'yi doğrudan ilgilendirir.
 
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "LICENSE", "NOTICE"]
+    paths-ignore: ["LICENSE", "NOTICE"]
   pull_request:
-    paths-ignore: ["**.md", "LICENSE", "NOTICE"]
+    paths-ignore: ["LICENSE", "NOTICE"]
   workflow_dispatch:
 
 jobs:

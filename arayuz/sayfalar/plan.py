@@ -325,7 +325,7 @@ class PlanSayfasi(Sayfa):
             return
         if parametreler.plan_turu is PlanTuru.OLAGAN:
             # SP-15: Şubat ve Haziran planları aylar önceki listeyle üretilebilir;
-            # md.58/2-d işaretleri de önceki yıldan kalmış olabilir.
+            # OKY md.58/2-d işaretleri de önceki yıldan kalmış olabilir.
             for baslik, uyari in (
                     ("Liste güncel mi?",
                      hizmet.liste_tazeligi_uyarisi(self.vt, parametreler.pencere_kodu)),
