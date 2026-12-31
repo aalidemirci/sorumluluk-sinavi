@@ -54,7 +54,7 @@ def test_salon_sayisi_gercek_kapasitelerden_hesaplanir() -> None:
 
 def test_salon_ust_siniri_kapasiteden_kucukse_o_uygulanir() -> None:
     """Salon 100 kişilikse bile varsayılan olarak bir salona 30'dan fazla
-    öğrenci konmaz; md.58/2-b her salon için ayrı gözcü ister."""
+    öğrenci konmaz; OKY md.58/2-b her salon için ayrı gözcü ister."""
     buyuk = [Salon(1, "Konferans", 100), Salon(2, "Konferans İki", 100)]
     assert gereken_salon_sayisi(45, buyuk, salon_ust_siniri=30) == 2
     # Okul üst sınırı yükseltirse tek salon yeter.
@@ -462,7 +462,7 @@ def test_ek05_toplu_sozlesme_askisi_takvim_yilina_baglidir() -> None:
     assert "8. Dönem" in sinir_askisi(date(2026, 1, 1)).dayanak
     # 7. Dönem: RG 03.09.2023/32298, hizmet kolu md.4; 01.01.2024 – 31.12.2025.
     yedinci = sinir_askisi(date(2025, 9, 15))
-    assert yedinci is not None and "32298" in yedinci.dayanak and "md.4" in yedinci.dayanak
+    assert yedinci is not None and "32298" in yedinci.dayanak and "Hizmet Kolu md.4" in yedinci.dayanak
     assert sinir_askisi(date(2023, 12, 31)) is None
     assert sinir_askisi(date(2028, 1, 1)) is None
 

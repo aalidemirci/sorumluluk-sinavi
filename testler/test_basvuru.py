@@ -161,7 +161,7 @@ def test_gec_duyuru_uyarir_ama_engellemez(vt: Veritabani, tmp_path: Path) -> Non
 def test_bayraksiz_ogrenci_icin_basvuru_kaydedilemez(vt: Veritabani, tmp_path: Path) -> None:
     _kur(vt, tmp_path)
     _isaretle(vt, tmp_path)
-    with pytest.raises(HizmetHatasi, match="md.58/2-d"):
+    with pytest.raises(HizmetHatasi, match="OKY md.58/2-d"):
         hizmet.basvuru_kaydet(vt, _ogrenci_id(vt, "101"), "P1", "basvurdu",
                               date(2026, 9, 3), "Dilekçe")
 
@@ -223,7 +223,7 @@ def test_sube_degisince_isaret_korunur_ve_ogrenci_ikilenmez(
         vt: Veritabani, tmp_path: Path) -> None:
     """Kimlik okul numarasıdır; şube bir özniteliktir.
 
-    Şube değişiminde yeni satır açılsaydı md.58/2-d bayrakları sıfırlanır ve
+    Şube değişiminde yeni satır açılsaydı OKY md.58/2-d bayrakları sıfırlanır ve
     işaretlenmiş öğrenci bir sonraki pencerede işaretsiz olarak plana girerdi.
     """
     _kur(vt, tmp_path)

@@ -94,6 +94,8 @@ venv/
 # Fabrika çıkışı boş belge şablonları.
 !sablonlar/fabrika/
 !sablonlar/fabrika/*.docx
+# Atıf denetçisinin mevzuat adları dizini (kişi verisi taşımaz).
+!araclar/mevzuat/mevzuat_adlari.json
 
 # ---------------------------------------------------------------------------
 # Düzenleyici ve işletim sistemi

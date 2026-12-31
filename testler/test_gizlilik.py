@@ -46,6 +46,9 @@ IZINLI_LISANS_METINLERI = {
     "yapim/lisans.txt",
 }
 
+# Mevzuat atıf denetçisinin ad dizini: yalnız mevzuat adı → dosya adı.
+IZINLI_VERI_DOSYALARI = {"araclar/mevzuat/mevzuat_adlari.json"}
+
 # .gitignore'da bulunması şart olan kurallar.
 ZORUNLU_YOKSAYMA = (
     "*.xlsx", "*.xls", "*.csv", "*.docx", "*.pdf", "*.db", "*.log",
@@ -69,6 +72,7 @@ def test_izlenen_dosyalarin_uzantilari_izinli() -> None:
     yabanci = [y for y in _izlenen_dosyalar()
                if y not in IZINLI_IKILI_DOSYALAR
                and y not in IZINLI_LISANS_METINLERI
+               and y not in IZINLI_VERI_DOSYALARI
                and Path(y).name not in IZINLI_DOSYALAR
                and Path(y).suffix not in IZINLI_UZANTILAR]
     assert yabanci == [], f"izinsiz uzantılı izlenen dosyalar: {yabanci}"

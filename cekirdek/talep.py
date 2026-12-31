@@ -78,7 +78,7 @@ def _duzeyleri_birlestir(duzey_ogrencileri: dict[int, list[str]],
 
     İki koşul birlikte aranır: toplam öğrenci sayısı üst sınırı aşmamalı ve
     paketteki düzeylerde ortak öğrenci bulunmamalı. Ortak öğrenci varsa
-    md.58/2-c ek cümlesi uyarınca ayrı ayrı sınava alınırlar.
+    OKY md.58/2-c ek cümlesi uyarınca ayrı ayrı sınava alınırlar.
 
     Azalan büyüklükte ilk-uyan (first-fit decreasing) yerleştirir; girdi
     sıralı olduğu için sonuç belirlenimlidir.

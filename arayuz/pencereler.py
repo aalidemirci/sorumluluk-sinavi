@@ -235,7 +235,7 @@ class GorevliDegistirPenceresi(Pencere):
         self.onay_no = QLineEdit()
         self.onay_no.setPlaceholderText("Müdür onay no")
         self.onay_no.setVisible(self.kesin)
-        self.es_oturum = QCheckBox("Yazılı ve uygulamada birlikte (58/2-e)")
+        self.es_oturum = QCheckBox("Yazılı ve uygulamada birlikte (OKY md.58/2-e)")
         self.es_oturum.setChecked(True)
         self.es_oturum.setVisible(bool(self.oturum.birim_anahtari))
         self.duzen.addLayout(yatay(self.gerekce, self.onay_no, self.es_oturum, 0,

@@ -157,7 +157,7 @@ def test_gorevlendirme_oluru_dayanagi_tasir(hazir) -> None:
     yol = tmp_path / "olur.docx"
     uretici.gorevlendirme_cizelgesi(vt, plan_id, yol)
     metin = _metin(yol)
-    assert "md.58/2-a" in metin
+    assert "OKY md.58/2-a" in metin
     assert "Karar md.12/2-b" in metin
     assert AYARLAR["mudur_adi"] in metin
 
@@ -169,7 +169,7 @@ def test_gorev_sayac_raporu_ucret_hesaplamaz(hazir) -> None:
     uretici.gorev_sayac_raporu(vt, plan_id, yol)
     metin = _metin(yol)
     assert "Komisyon" in metin and "Gözcülük" in metin
-    assert "md.12/2-a" in metin
+    assert "Karar md.12/2-a" in metin
     assert "TL" not in metin and "brüt" not in metin.lower()
 
 
@@ -673,7 +673,7 @@ def test_basvuru_duyurusu_ilan_metnini_ve_son_gunu_tasir(tmp_path: Path) -> None
     assert "07.09.2026" in metin                      # başvuru son günü
     assert "mezun olamayan 12. sınıf" in metin.lower()
     assert "devamsızlık tebligatı" in metin.lower()
-    assert "58 inci maddesinin" in metin              # dayanak
+    assert "Ortaöğretim Kurumları Yönetmeliği'nin 58 inci maddesinin" in metin              # dayanak
     assert "Okul Müdürlüğü" in metin
 
 

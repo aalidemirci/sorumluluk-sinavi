@@ -16,7 +16,7 @@ from datetime import date, timedelta
 Tatiller = frozenset[date] | set[date]
 
 # Sorumluluk sınavı pencereleri iki takvim haftasıdır: başlangıç günü dâhil
-# 14 gün.
+# 14 gün. OKY md.58/2-a: “ilk iki haftası ile son iki haftası içerisinde”.
 PENCERE_GUN_SAYISI = 14
 
 # Pencerelerin kullanıcıya gösterilen adları. Veritabanında kısa kod (P1/P2/P3)

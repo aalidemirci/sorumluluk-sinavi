@@ -120,7 +120,7 @@ def sorumluluk_onayla(vt: Veritabani, aktarim_id: int, tam_liste: bool = True) -
         gelen: set[tuple[int, int, int, str]] = set()
         for okul_no, ad_soyad, sube, duzey, ders_adi, kaynak in satirlar:
             # Öğrenciyi tanımlayan okul numarasıdır; şube bir özniteliktir.
-            # Şube değişiminde yeni satır açılırsa md.58/2-d bayrakları
+            # Şube değişiminde yeni satır açılırsa OKY md.58/2-d bayrakları
             # varsayılan 0 ile başlar ve başvuru kapısı sessizce devre dışı
             # kalır: eylülde işaretlenen öğrenci şubatta işaretsiz görünür.
             # Bu yüzden önce okul numarasıyla aranır, bulunursa güncellenir.

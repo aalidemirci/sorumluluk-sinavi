@@ -73,7 +73,7 @@ def test_otuzu_asan_duzeyler_birlestirilmez() -> None:
 
 
 def test_ortak_ogrencisi_olan_duzeyler_birlestirilmez() -> None:
-    """md.58/2-c ek cümlesi: çakışan öğrenciler ayrı ayrı sınava alınır."""
+    """OKY md.58/2-c ek cümlesi: çakışan öğrenciler ayrı ayrı sınava alınır."""
     kayitlar = [kayit("101", "9/A", 9, "MATEMATİK"), kayit("101", "9/A", 10, "MATEMATİK")]
     birimler = birimleri_olustur(kayitlar, {"MATEMATİK": DersAyari("Matematik")}, SALONLAR)
     assert len(birimler) == 2
