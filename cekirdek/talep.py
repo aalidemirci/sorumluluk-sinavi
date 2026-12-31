@@ -83,8 +83,10 @@ def _duzeyleri_birlestir(duzey_ogrencileri: dict[int, list[str]],
     """OKY md.58/2-c: aynı dersin farklı düzeylerini birleştirir.
 
     İki koşul birlikte aranır: toplam öğrenci sayısı üst sınırı aşmamalı ve
-    paketteki düzeylerde ortak öğrenci bulunmamalı. Ortak öğrenci varsa
-    OKY md.58/2-c ek cümlesi uyarınca ayrı ayrı sınava alınırlar.
+    paketteki düzeylerde ortak öğrenci bulunmamalı. İkinci koşul okul
+    kararıdır: OKY md.58/2-c ek cümlesi yalnız ortak öğrencinin ayrı ayrı
+    sınava alınmasını ister. Düzeyleri ayırmak bunu kendiliğinden sağlar;
+    birleştirip öğrenciye ek oturum açmak ayrı bir komisyon daha isterdi.
 
     Azalan büyüklükte ilk-uyan (first-fit decreasing) yerleştirir; girdi
     sıralı olduğu için sonuç belirlenimlidir.
