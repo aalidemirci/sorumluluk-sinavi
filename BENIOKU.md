@@ -203,7 +203,7 @@ geçer.
 |---|---|
 | SP-01 sınav penceresi | OKY md.58/2-a |
 | SP-02 komisyon ve gözcü | OKY md.58/2-a |
-| SP-03 gözcü sayısı = salon sayısı; salon kapasitesi (uyarı) | OKY md.58/2-b + okul kararı |
+| SP-03 gözcü sayısı (tek salonda 1, çok salonda salon sayısı + 1); salon kapasitesi (uyarı) | OKY md.58/2-a, 2-b |
 | SP-04 düzey birleştirme (30 sınırı) | OKY md.58/2-c |
 | SP-05 hafta sonu ve müdür onayı | OKY md.58/2-ç + okul uygulaması |
 | SP-06 iki aşamalı dersler | OKY md.58/2-e |
@@ -220,8 +220,7 @@ geçer.
 | TS-01…03 evrak teslim takibi | Okul uygulaması |
 
 Bazı kurallar mevzuat değil **okul kararıdır** ve kod içinde böyle
-etiketlenmiştir: bir salona en çok 30 öğrenci konması ve salon başına bir gözcü
-sayılması, gözcünün sınav branşından farklı seçilmesi, müdür ve rehber
+etiketlenmiştir: bir salona en çok 30 öğrenci konması, gözcünün sınav branşından farklı seçilmesi, müdür ve rehber
 öğretmene sınav görevi verilmemesi, hafta sonu oturumuna gerekçe yazılması.
 
 ## Veri ve gizlilik

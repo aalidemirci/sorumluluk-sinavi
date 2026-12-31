@@ -274,8 +274,26 @@ class Gorevlendirme:
     gerekce: str = ""
     kilitli_mi: bool = False
     # Gözcünün bulunduğu salon. OKY md.58/2-b her salon için ayrı gözcü
-    # ister; hangi gözcünün hangi salonda olduğu evrakta yazılmalıdır.
+    # ister; hangi gözcünün hangi salonda olduğu evrakta yazılmalıdır. Sınav
+    # birden çok salondaysa OKY md.58/2-a'daki gözcünün salonu boştur: o,
+    # bütün salonlar içindir (bkz. `gozcu_yeri`).
     salon_kimligi: int | None = None
+
+
+BUTUN_SALONLAR = "bütün salonlar"
+
+
+def gozcu_yeri(salon_adi: str, oteki_salon_adlari: list[str]) -> str:
+    """Gözcünün ekranda ve evrakta yazılacak yeri.
+
+    Salonu boş gözcü iki durumda olur: yeni planda bütün salonlara bakan
+    gözcü, salon kaydı tutulmayan eski planda ise herhangi bir gözcü. Aynı
+    oturumda salonu yazılı başka gözcü varsa ilkidir; yoksa bir şey yazılmaz,
+    çünkü eski kayıttan yer uydurulmaz.
+    """
+    if salon_adi or not any(oteki_salon_adlari):
+        return salon_adi
+    return BUTUN_SALONLAR
 
 
 @dataclass

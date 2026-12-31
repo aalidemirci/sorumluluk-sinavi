@@ -13,7 +13,7 @@ import pytest
 
 from cekirdek.kurallar import (
     BIRLESTIRME_UST_SINIRI, KURALLAR, Ciddiyet, DogrulamaBaglami,
-    dogrula_plan, engelleri_ayikla, gereken_salon_sayisi, gunluk_sinav_yuku,
+    dogrula_plan, engelleri_ayikla, gereken_gozcu_sayisi, gereken_salon_sayisi, gunluk_sinav_yuku,
     sinir_askisi, ucretlendirilemeyen_gorevler,
 )
 from cekirdek.modeller import (
@@ -348,10 +348,26 @@ def test_sp02_tek_alan_ogretmeninde_gerekce_zorunludur() -> None:
     assert not any("gerekçe alanına" in i.aciklama for i in gerekceli)
 
 
-def test_sp03_gozcu_sayisi_salon_sayisina_esit_olmalidir() -> None:
+@pytest.mark.parametrize("ogrenci, salon, gozcu", [
+    (1, 1, 1), (30, 1, 1),   # OKY md.58/2-a: bir gözcü öğretmen
+    (31, 1, 2),              # 2-b: otuz aşıldı, tek salon
+    (20, 2, 3),              # 2-b: "ve/veya birden fazla salonda"
+    (31, 2, 3), (61, 3, 4),
+])
+def test_gozcu_sayisi_hukmun_sozune_gore_hesaplanir(ogrenci, salon, gozcu) -> None:
+    """OKY md.58/2-b "ayrıca … daha": salon gözcüleri 2-a'daki gözcüye eklenir."""
+    assert gereken_gozcu_sayisi(ogrenci, salon) == gozcu
+
+
+@pytest.mark.parametrize("gozcu, engel_var", [
+    ((3,), True), ((3, 4), True), ((3, 4, 5), False), ((3, 4, 5, 6), True)])
+def test_sp03_iki_salonda_uc_gozcu_ister(gozcu, engel_var) -> None:
+    """İki gözcü eski sürümün sayısıdır; artık eksiktir (OKY md.58/2-a, 2-b)."""
     iki_salon = oturum("a", "MATEMATİK", [f"{100 + i}|9/A" for i in range(40)], salonlar=(1, 2))
-    sonuc = dogrula_plan(plan([iki_salon], gorevler("a", komisyon=(1, 2), gozcu=(3,))), baglam())
-    assert "SP-03" in kimlikler(sonuc)
+    sonuc = dogrula_plan(plan([iki_salon], gorevler("a", komisyon=(1, 2), gozcu=gozcu)), baglam())
+    sp03 = [i for i in sonuc if i.kural_kimligi == "SP-03" and i.engel_mi]
+    assert bool(sp03) is engel_var
+    assert all("3 gözcü gerekir" in i.aciklama and "yeniden üretin" in i.aciklama for i in sp03)
 
 
 def test_mudure_ve_rehber_ogretmene_gorev_verilemez() -> None:

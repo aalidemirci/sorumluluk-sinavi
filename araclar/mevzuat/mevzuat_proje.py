@@ -155,6 +155,8 @@ KURAL_SAYILARI: list[tuple[str, str, int, str, str, str]] = [
      "ikiyi geçmemesi esastır. Ancak zorunlu hâllerde bir sınav daha yapılabilir"),
     ("cekirdek.kurallar", "YILLIK_KOMISYON_SINIRI", 12, EKDERS, "12/2-a",
      "Bir öğretim yılında bir kişiye 12'den fazla sınav komisyon üyeliği"),
+    ("cekirdek.kurallar", "EK_GOZCU_OGRENCI_ESIGI", 30, OKY, "58/2-b",
+     "öğrenci sayısının otuzu aşması"),
     ("cekirdek.kurallar", "YILLIK_GOZCU_SINIRI", 15, EKDERS, "12/2-a",
      "15'ten fazla sınav gözcülüğü görevleri"),
     ("cekirdek.takvim", "PENCERE_GUN_SAYISI", 14, OKY, "58/2-a",

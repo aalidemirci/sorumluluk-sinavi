@@ -18,7 +18,8 @@ class SalonSayfasi(Sayfa):
         kart = Kart("Sınav salonları",
                     "Salon sayısı ve kapasitesi, aynı saatte kaç sınav yapılabileceğini belirler. "
                     f"Program bir salona en çok {SALON_OGRENCI_UST_SINIRI} öğrenci koyar (okul "
-                    "kararı); her salon için ayrı bir gözcü görevlendirilir — OKY md.58/2-b. "
+                    "kararı); sınav birden çok salona bölününce her salona bir gözcü, "
+                    "ayrıca bütün salonlar için bir gözcü görevlendirilir — OKY md.58/2-a, 2-b. "
                     "Var olan bir salonun adını yazıp kaydetmek kapasitesini günceller. Pasif "
                     "salon yeni planlarda kullanılmaz, eski planlarda adı kalır.")
         self.ad = QLineEdit()

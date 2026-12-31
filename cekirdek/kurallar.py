@@ -35,11 +35,14 @@ from .metin import esitle, siralama_anahtari
 BIRLESTIRME_UST_SINIRI = 30
 
 # Bir salona konan en çok öğrenci. Bu bir OKUL KARARIDIR, mevzuat salon
-# kapasitesi koymaz: OKY md.58/2-b yalnız “öğrenci sayısının otuzu aşması
-# ve/veya birden fazla salonda sınav yapılması hâlinde her sınav salonu için
-# ayrıca bir gözcü öğretmen daha” ister. Program otuzu aşan sınavı salonlara
-# böler ve salon başına bir gözcü sayar.
+# kapasitesi koymaz; program otuzu aşan sınavı salonlara böler.
 SALON_OGRENCI_UST_SINIRI = 30
+
+# OKY md.58/2-b: “öğrenci sayısının otuzu aşması ve/veya birden fazla salonda
+# sınav yapılması hâlinde her sınav salonu için ayrıca bir gözcü öğretmen daha”.
+# Yukarıdaki okul kararıyla aynı sayıdır ama ondan bağımsızdır: salon üst sınırı
+# yükseltilse de bu eşik değişmez (bkz. `gereken_gozcu_sayisi`, karar 0017).
+EK_GOZCU_OGRENCI_ESIGI = 30
 
 # OKY md.58/2-a: “iki alan öğretmeni, bulunmaması hâlinde biri alan öğretmeni
 # olmak üzere iki öğretmen”.
@@ -120,10 +123,10 @@ KURALLAR: dict[str, KuralTanimi] = {t.kimlik: t for t in (
        "Sınav iki alan öğretmeni, bulunmaması hâlinde biri alan öğretmeni olmak üzere iki "
        "öğretmen ve gözcü öğretmen tarafından yapılır. İki alan öğretmeni bulunamıyorsa "
        "gerekçe zorunludur."),
-    _k("SP-03", "Gözcü sayısı = salon sayısı", "OKY md.58/2-b + okul kararı", Ciddiyet.ENGEL,
-       "Öğrenci sayısının otuzu aşması ve/veya birden fazla salon kullanılması hâlinde her "
-       "sınav salonu için bir gözcü görevlendirilir. Salon başına bir gözcü sayılması okul "
-       "kararıdır; mevzuat 'ayrıca bir gözcü öğretmen daha' der. Öğrenci sayısı ayrılan "
+    _k("SP-03", "Gözcü sayısı ve salon kapasitesi", "OKY md.58/2-a, 2-b", Ciddiyet.ENGEL,
+       "Her sınavda bir gözcü öğretmen bulunur (2-a). Öğrenci sayısı otuzu aşarsa ve/veya "
+       "birden fazla salon kullanılırsa her sınav salonu için ayrıca bir gözcü öğretmen daha "
+       "görevlendirilir (2-b): iki salonda üç, üç salonda dört gözcü. Öğrenci sayısı ayrılan "
        "salonların kapasitesini aşarsa uyarı verilir: kapasite okulun kaydıdır, mevzuat ölçü koymaz."),
     _k("SP-04", "Düzey birleştirme", "OKY md.58/2-c (Ek cümle:RG-8/9/2023-32303)", Ciddiyet.ENGEL,
        "Farklı sınıflardaki aynı dersin öğrenci sayısı toplamda otuzu aşmıyorsa sınavlar "
@@ -210,6 +213,19 @@ def ihlal(kimlik: str, kayit: str, aciklama: str = "", ciddiyet: Ciddiyet | None
 
 
 # =========================================================== yardımcı hesap
+
+def gereken_gozcu_sayisi(ogrenci_sayisi: int, salon_sayisi: int) -> int:
+    """Bir oturumun gözcü sayısı: OKY md.58/2-a'daki bir gözcü + 2-b'nin ekleri.
+
+    OKY md.58/2-b "ayrıca … daha" dediği için salon gözcüleri, OKY md.58/2-a'daki
+    gözcünün yerine geçmez, ona eklenir. Planlayıcı ile doğrulayıcı aynı
+    sayıyı buradan alır; ayrı hesaplansaydı üretilen plan kendi denetiminden
+    dönerdi (karar 0017).
+    """
+    if ogrenci_sayisi > EK_GOZCU_OGRENCI_ESIGI or salon_sayisi > 1:
+        return 1 + salon_sayisi
+    return 1
+
 
 def gereken_salon_sayisi(ogrenci_sayisi: int, salonlar: list[Salon],
                          salon_ust_siniri: int = SALON_OGRENCI_UST_SINIRI) -> int:
@@ -630,11 +646,16 @@ def _sp02_sp03_gorevlendirme(plan: Plan, baglam: DogrulamaBaglami) -> list[Ihlal
                 "SP-02", oturum.anahtar,
                 f"{oturum.ders_adi} sınavında {len(komisyon)} komisyon üyesi var; "
                 f"{KOMISYON_UYE_SAYISI} sınav öğretmeni zorunludur."))
-        if len(gozcu) != oturum.salon_sayisi:
+        gereken = gereken_gozcu_sayisi(oturum.ogrenci_sayisi, oturum.salon_sayisi)
+        if len(gozcu) != gereken:
+            # Eski sürümün taslağında bir gözcü eksiktir; ekranda gözcü eklenemez,
+            # yalnız değiştirilir. Kullanıcı çıkış yolunu iletiden görmelidir.
             ihlaller.append(ihlal(
                 "SP-03", oturum.anahtar,
-                f"{oturum.ders_adi} sınavı {oturum.salon_sayisi} salonda yapılıyor ama "
-                f"{len(gozcu)} gözcü atanmış."))
+                f"{oturum.ders_adi} sınavı {oturum.ogrenci_sayisi} öğrenciyle "
+                f"{oturum.salon_sayisi} salonda yapılıyor; {gereken} gözcü gerekir, "
+                f"{len(gozcu)} gözcü atanmış."
+                + ("" if oturum.kilitli_mi else " Planı yeniden üretin.")))
 
         kabul_edilen = {esitle(b) for b in oturum.alan_branslari if b}
         alan_sayisi = sum(

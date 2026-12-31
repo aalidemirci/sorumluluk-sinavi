@@ -30,6 +30,14 @@ derlenir.
 
 ## [Yayımlanmamış]
 
+### Değişti
+- Gözcü sayısı: sınav birden çok salonda yapılıyorsa ya da öğrenci otuzu
+  aşıyorsa her salonun gözcüsüne ek olarak bütün salonlar için bir gözcü daha
+  görevlendirilir (OKY md.58/2-a ve 2-b; iki salonda 3, üç salonda 4). Önceki
+  sürüm salon başına bir gözcü sayıyordu. Eski taslaklar kesinleştirilmeden önce
+  yeniden üretilmelidir; kesinleşmiş planların evrakı alınmaya devam eder.
+  Ayrıntı: `kararlar/0017`.
+
 ### Eklendi
 - Geliştirme: mevzuat metinleri `docs/mevzuat/` altına alındı; ekrandaki,
   evraktaki ve belgelerdeki her atıf bu metinlere karşı testle denetleniyor.

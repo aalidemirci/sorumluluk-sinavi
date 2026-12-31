@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from cekirdek.modeller import PlanParametreleri
+from cekirdek.modeller import PlanParametreleri, gozcu_yeri
 from evrak import uretici
 from evrak.belge import Belge, tr_tarih
 from veri import hizmet
@@ -613,6 +613,13 @@ def test_kisi_bazli_cizelge_her_gorevliyi_gorevleriyle_yazar(hazir) -> None:
     assert ilk["ad"] in satir[1].text
     assert len(satir[2].paragraphs) == len(ilk["gorevler"])
     assert "Tebliğ Tarihi" in _metin(yol)
+
+
+def test_salonsuz_gozcunun_yeri_yalniz_yeni_planda_yazilir() -> None:
+    """Eski planda gözcülerin salonu hiç yazılı değildir; oradan yer uydurulmaz."""
+    assert gozcu_yeri("", ["D-01", "D-02", ""]) == "bütün salonlar"
+    assert gozcu_yeri("D-01", ["D-01", "D-02", ""]) == "D-01"
+    assert gozcu_yeri("", ["", ""]) == ""
 
 
 def test_gozcunun_salonu_cizelgede_yazar(hazir) -> None:

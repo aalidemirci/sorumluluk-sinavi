@@ -98,7 +98,7 @@ def _bos_salona_gec(plan: Plan, oturum: Oturum, salonlar: dict[int, Salon]) -> b
     başka salon boş olsa da taşıma SP-03 ile geri alınıyordu. Gerçek verinin
     kopyasında aynı saatte başka güne 330 taşımanın 76'sı yalnız bu yüzden
     reddediliyordu ve hepsi boş salona geçerek olurdu (04.10.2026). Salon sayısı
-    değişmez (SP-03: salon başına bir gözcü); boş salon ya da kapasite yetmezse
+    değişmez (SP-03: gözcü sayısı salon sayısına bağlıdır); boş salon ya da kapasite yetmezse
     salona dokunulmaz, doğrulayıcı engeli eskisi gibi bildirir. Seçim
     planlayıcının sırasıyladır: önce büyük salon, eşitse küçük kimlik.
     """

@@ -8,6 +8,7 @@ from datetime import date
 from pathlib import Path
 
 from cekirdek.metin import maskele, siralama_anahtari
+from cekirdek.modeller import gozcu_yeri
 from cekirdek.takvim import is_gunu_ekle
 from ..veritabani import Veritabani, simdi
 
@@ -180,7 +181,10 @@ def plan_oturumlari(vt: Veritabani, plan_id: int) -> list[dict]:
                 "SELECT p.ad, g.rol, COALESCE(p.brans,''), s.ad FROM v_gorevlendirme g"
                 " JOIN v_personel p ON p.id=g.personel_id"
                 " LEFT JOIN v_salon s ON s.id=g.salon_id"
-                " WHERE g.oturum_id=? ORDER BY g.rol DESC, s.ad, p.ad", (r[0],))]
+                " WHERE g.oturum_id=? ORDER BY g.rol DESC, s.ad IS NULL, s.ad, p.ad", (r[0],))]
+            gozcu_salonlari = [g[3] for g in gorevliler if g[1] == "gozcu"]
+            gorevliler = [(ad, rol, brans, gozcu_yeri(salon, gozcu_salonlari)
+                           if rol == "gozcu" else salon) for ad, rol, brans, salon in gorevliler]
             ogrenci_sayisi = b.execute(
                 "SELECT count(*) FROM v_oturum_ogrenci WHERE oturum_id=?",
                 (r[0],)).fetchone()[0]
